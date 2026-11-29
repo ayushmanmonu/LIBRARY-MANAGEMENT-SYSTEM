@@ -1051,11 +1051,12 @@ code, pre, .vbg-mono {
 
   .dashboard-grid,
   .dashboard-split,
-  #view-settings > div[style*="grid-template-columns"],
+  .view-panel div[style*="grid-template-columns"],
   .form-row,
   .form-row-2col,
   .shift-checkbox-grid {
     grid-template-columns: 1fr !important;
+    gap: 14px !important;
   }
 
   .modal-dialog {

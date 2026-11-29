@@ -901,8 +901,8 @@ const App = {
       shiftContainer.innerHTML = stats.shiftStats.map(sh => {
         return `
           <div style="margin-bottom: 14px;">
-            <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 500; margin-bottom: 6px; gap: 12px;">
-              <div style="display: flex; align-items: baseline; gap: 8px; min-width: 0;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; font-size: 13px; font-weight: 500; margin-bottom: 6px; gap: 4px 12px;">
+              <div style="display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0;">
                 <span style="font-weight: 600; color: var(--text-main);">${this.escapeHtml(sh.name)}</span>
                 <span style="font-size: 12px; color: var(--text-muted); font-weight: 400;">(${sh.timing})</span>
               </div>
@@ -938,7 +938,7 @@ const App = {
           const shiftNames = StorageService.getShiftNamesForStudent(std);
           const isOverdue = std.feeStatus === "Overdue";
           return `
-            <div style="background: var(--bg-main); border: 1px solid var(--border-light); border-radius: 8px; padding: 12px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+            <div style="background: var(--bg-main); border: 1px solid var(--border-light); border-radius: 8px; padding: 12px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
               <div>
                 <div style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">${this.escapeHtml(std.name)}</div>
                 <div style="font-size: 12px; color: var(--text-muted);">
