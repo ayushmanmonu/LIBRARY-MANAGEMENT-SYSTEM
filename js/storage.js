@@ -835,6 +835,76 @@ const StorageService = {
     return names.join(", ") || "No Shift";
   },
 
+  _normalizeSeatKey(seatNumber) {
+    const raw = String(seatNumber || "").trim().toLowerCase();
+    if (!raw) return "";
+    if (/^\d+$/.test(raw)) return String(parseInt(raw, 10));
+    return raw;
+  },
+
+  _parseTimeToMinutes(timeStr) {
+    const m = String(timeStr || "").trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+    if (!m) return null;
+    let hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    const mer = m[3] ? m[3].toUpperCase() : "";
+    if (mer === "PM" && hh !== 12) hh += 12;
+    if (mer === "AM" && hh === 12) hh = 0;
+    return hh * 60 + mm;
+  },
+
+  _shiftsOverlap(shA, shB) {
+    if (!shA || !shB) return false;
+    if (shA.id === shB.id) return true;
+    const sA = this._parseTimeToMinutes(shA.startTime);
+    const eA = this._parseTimeToMinutes(shA.endTime);
+    const sB = this._parseTimeToMinutes(shB.startTime);
+    const eB = this._parseTimeToMinutes(shB.endTime);
+    if (sA === null || eA === null || sB === null || eB === null) return false;
+    const endA = eA <= sA ? eA + 1440 : eA;
+    const endB = eB <= sB ? eB + 1440 : eB;
+    return sA < endB && sB < endA;
+  },
+
+  findSeatConflict(seatNumber, shiftIds, excludeStudentId = null) {
+    const cleanSeat = this._normalizeSeatKey(seatNumber);
+    if (!cleanSeat) return null;
+    const targetShiftIds = Array.isArray(shiftIds) ? shiftIds.filter(Boolean) : [];
+    if (targetShiftIds.length === 0) return null;
+
+    const allShifts = this.getShifts();
+    const targetShifts = targetShiftIds.map(id => allShifts.find(x => x.id === id) || { id });
+    const students = this.getStudents();
+
+    for (const s of students) {
+      if (excludeStudentId && s.id === excludeStudentId) continue;
+      if (s.status !== "Active") continue;
+      if (this._normalizeSeatKey(s.seatNumber) !== cleanSeat) continue;
+
+      const sShiftIds = Array.isArray(s.shiftIds) && s.shiftIds.length > 0
+        ? s.shiftIds
+        : (s.shiftId ? [s.shiftId] : []);
+      const sShifts = sShiftIds.map(id => allShifts.find(x => x.id === id) || { id });
+
+      const overlappingNames = [];
+      for (const tSh of targetShifts) {
+        for (const eSh of sShifts) {
+          if (this._shiftsOverlap(tSh, eSh)) {
+            const label = tSh.id === eSh.id
+              ? (tSh.name || tSh.id)
+              : `${tSh.name || tSh.id} (overlaps ${eSh.name || eSh.id})`;
+            if (!overlappingNames.includes(label)) overlappingNames.push(label);
+          }
+        }
+      }
+
+      if (overlappingNames.length > 0) {
+        return { student: s, shiftNames: overlappingNames.join(", ") };
+      }
+    }
+    return null;
+  },
+
   addStudent(studentData) {
     const students = this.getStudents();
     const shifts = this.getShifts();
@@ -847,6 +917,12 @@ const StorageService = {
     }
     if (shiftIds.length === 0 && shifts.length > 0) {
       shiftIds = [shifts[0].id];
+    }
+
+    const cleanSeat = studentData.seatNumber !== undefined && studentData.seatNumber !== null ? String(studentData.seatNumber).trim() : "";
+    const conflict = this.findSeatConflict(cleanSeat, shiftIds);
+    if (conflict) {
+      throw new Error(`Seat already assigned! Seat #${cleanSeat} is already assigned to ${conflict.student.name} (${conflict.student.rollNo}) in ${conflict.shiftNames}.`);
     }
 
     const newId = "STD-" + (100 + students.length + 1);
@@ -916,12 +992,21 @@ const StorageService = {
       shiftIds = studentData.shiftId ? [studentData.shiftId] : old.shiftIds;
     }
 
+    const nextSeat = studentData.seatNumber !== undefined ? String(studentData.seatNumber).trim() : old.seatNumber;
+    const nextStatus = studentData.status || old.status || "Active";
+    if (nextStatus === "Active") {
+      const conflict = this.findSeatConflict(nextSeat, shiftIds, old.id);
+      if (conflict) {
+        throw new Error(`Seat already assigned! Seat #${nextSeat} is already assigned to ${conflict.student.name} (${conflict.student.rollNo}) in ${conflict.shiftNames}.`);
+      }
+    }
+
     students[index] = {
       ...old,
       ...studentData,
       id: old.id,
       shiftIds: shiftIds,
-      seatNumber: studentData.seatNumber !== undefined ? String(studentData.seatNumber).trim() : old.seatNumber,
+      seatNumber: nextSeat,
       feeAmount: parseFloat(studentData.feeAmount) || old.feeAmount,
       address: studentData.address !== undefined ? studentData.address.trim() : old.address,
       parentsName: studentData.parentsName !== undefined ? studentData.parentsName.trim() : old.parentsName,

@@ -529,7 +529,15 @@ const App = {
         this.closeModals();
         this.refreshAll();
       } catch (err) {
+        if (err.message && err.message.includes("Seat already assigned")) {
+          alert(err.message);
+        }
         this.showToast(err.message, "error");
+        const seatInput = document.getElementById("student-input-seat");
+        if (seatInput && err.message && err.message.includes("Seat #")) {
+          seatInput.focus();
+          seatInput.select();
+        }
       }
     });
 
@@ -557,6 +565,11 @@ const App = {
         }, 300);
       } catch (err) {
         this.showToast(err.message, "error");
+        const seatInput = document.getElementById("student-input-seat");
+        if (seatInput && err.message && err.message.includes("Seat #")) {
+          seatInput.focus();
+          seatInput.select();
+        }
       }
     });
 
@@ -578,6 +591,11 @@ const App = {
         this.refreshAll();
       } catch (err) {
         this.showToast(err.message, "error");
+        const seatInput = document.getElementById("student-input-seat");
+        if (seatInput && err.message && err.message.includes("Seat #")) {
+          seatInput.focus();
+          seatInput.select();
+        }
       }
     });
 
@@ -663,6 +681,11 @@ const App = {
         }
       } catch (err) {
         this.showToast(err.message, "error");
+        const seatInput = document.getElementById("student-input-seat");
+        if (seatInput && err.message && err.message.includes("Seat #")) {
+          seatInput.focus();
+          seatInput.select();
+        }
       }
     });
 
@@ -683,6 +706,11 @@ const App = {
         this.refreshAll();
       } catch (err) {
         this.showToast(err.message, "error");
+        const seatInput = document.getElementById("student-input-seat");
+        if (seatInput && err.message && err.message.includes("Seat #")) {
+          seatInput.focus();
+          seatInput.select();
+        }
       }
     });
 
@@ -715,6 +743,11 @@ const App = {
         }
       } catch (err) {
         this.showToast(err.message, "error");
+        const seatInput = document.getElementById("student-input-seat");
+        if (seatInput && err.message && err.message.includes("Seat #")) {
+          seatInput.focus();
+          seatInput.select();
+        }
       }
     });
 
@@ -739,6 +772,11 @@ const App = {
         }, 200);
       } catch (err) {
         this.showToast(err.message, "error");
+        const seatInput = document.getElementById("student-input-seat");
+        if (seatInput && err.message && err.message.includes("Seat #")) {
+          seatInput.focus();
+          seatInput.select();
+        }
       }
     });
 
@@ -1625,6 +1663,11 @@ const App = {
         this.refreshAll();
       } catch (err) {
         this.showToast(err.message, "error");
+        const seatInput = document.getElementById("student-input-seat");
+        if (seatInput && err.message && err.message.includes("Seat #")) {
+          seatInput.focus();
+          seatInput.select();
+        }
       }
     }
   },
@@ -2108,6 +2151,11 @@ const App = {
         this.refreshAll();
       } catch (err) {
         this.showToast(err.message, "error");
+        const seatInput = document.getElementById("student-input-seat");
+        if (seatInput && err.message && err.message.includes("Seat #")) {
+          seatInput.focus();
+          seatInput.select();
+        }
       }
     }
   },
@@ -2300,7 +2348,25 @@ const App = {
     }).join("");
 
     document.getElementById("student-receipt-group").style.display = student.feeStatus === "Paid" ? "block" : "none";
+    this.checkStudentSeatLive();
     document.getElementById("modal-student-form")?.classList.add("open");
+  },
+
+  checkStudentSeatLive() {
+    const seatVal = document.getElementById("student-input-seat")?.value || "";
+    const editId = document.getElementById("student-edit-id")?.value || null;
+    const msgEl = document.getElementById("student-seat-conflict-msg");
+    if (!msgEl) return;
+
+    const selectedShiftIds = Array.from(document.querySelectorAll("input[name='student-shifts']:checked")).map(cb => cb.value);
+    const conflict = StorageService.findSeatConflict(seatVal, selectedShiftIds, editId || null);
+    if (conflict) {
+      msgEl.textContent = `⚠️ Seat already assigned to ${conflict.student.name} (${conflict.student.rollNo}) in ${conflict.shiftNames}.`;
+      msgEl.style.display = "block";
+    } else {
+      msgEl.textContent = "";
+      msgEl.style.display = "none";
+    }
   },
 
   handleShiftCheckboxChange() {
@@ -2313,6 +2379,7 @@ const App = {
       }
     });
     this.calculateSuggestedFee();
+    this.checkStudentSeatLive();
   },
 
   calculateSuggestedFee() {

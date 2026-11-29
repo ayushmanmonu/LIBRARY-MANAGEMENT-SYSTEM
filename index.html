@@ -1386,8 +1386,9 @@
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">Seat Number (Flexible)</label>
-              <input type="text" class="form-input" id="student-input-seat" placeholder="e.g. 14, Desk-B, or leave empty for open seating">
+              <input type="text" class="form-input" id="student-input-seat" placeholder="e.g. 14, Desk-B, or leave empty for open seating" oninput="App.checkStudentSeatLive()">
               <p class="form-hint">Not fixed. Enter any seat number or keep unassigned.</p>
+              <p class="form-hint" id="student-seat-conflict-msg" style="color: var(--danger); font-weight: 600; display: none; margin-top: 4px;"></p>
             </div>
             <div class="form-group">
               <label class="form-label">Monthly Fee (<span class="currency-label">₹</span>) *</label>
@@ -2073,9 +2074,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <!-- Scripts -->
-  <script src="js/data.js?v=8"></script>
-  <script src="js/qrcode.js?v=8"></script>
-  <script src="js/storage.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/data.js?v=10"></script>
+  <script src="js/qrcode.js?v=10"></script>
+  <script src="js/storage.js?v=10"></script>
+  <script src="js/app.js?v=10"></script>
 </body>
 </html>
