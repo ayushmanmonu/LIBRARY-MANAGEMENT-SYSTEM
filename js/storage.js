@@ -81,6 +81,14 @@ const StorageService = {
     return false;
   },
 
+  getServerInfo() {
+    const res = this._apiSync("GET", "/api/server-info");
+    if (res && res.ok && res.data && res.data.lanUrl) {
+      return res.data;
+    }
+    return null;
+  },
+
   _hydrateWorkspaceFromServer(username) {
     const cleanUser = String(username || "admin").trim().toLowerCase() || "admin";
     const res = this._apiSync("GET", `/api/workspace?username=${encodeURIComponent(cleanUser)}`);

@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="css/styles.css?v=6">
-  <link rel="stylesheet" href="css/vercel-theme.css?v=6">
+  <link rel="stylesheet" href="css/styles.css?v=7">
+  <link rel="stylesheet" href="css/vercel-theme.css?v=7">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪑</text></svg>">
 </head>
 <body>
@@ -222,8 +222,9 @@
   </div>
 
   <div class="app-container" id="app-main-container">
+    <div class="mobile-sidebar-backdrop" id="mobile-sidebar-backdrop" onclick="App.closeMobileSidebar()"></div>
     <!-- Sidebar Navigation -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="app-sidebar">
       <div class="sidebar-header">
         <div class="logo-icon">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -236,6 +237,7 @@
           <h1 id="sidebar-library-name">RABINDRANATH TAGORE LIBRARY</h1>
           <span>Seat & Shift Manager</span>
         </div>
+        <button type="button" class="btn-mobile-close" id="btn-close-mobile-sidebar" onclick="App.closeMobileSidebar()" aria-label="Close menu">✕</button>
       </div>
 
       <nav class="sidebar-nav">
@@ -347,6 +349,9 @@
     <main class="main-wrapper">
       <!-- Top Header -->
       <header class="app-header">
+        <button type="button" class="btn btn-secondary btn-sm btn-mobile-menu" id="btn-mobile-menu" onclick="App.toggleMobileSidebar()" aria-label="Open navigation menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/></svg>
+        </button>
         <div class="header-search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"/>
@@ -2068,9 +2073,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <!-- Scripts -->
-  <script src="js/data.js?v=6"></script>
-  <script src="js/qrcode.js?v=6"></script>
-  <script src="js/storage.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/data.js?v=7"></script>
+  <script src="js/qrcode.js?v=7"></script>
+  <script src="js/storage.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>

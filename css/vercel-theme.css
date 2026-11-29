@@ -900,6 +900,195 @@ code, pre, .vbg-mono {
   box-shadow: var(--shadow-lg);
 }
 
+.btn-mobile-menu,
+.btn-mobile-close,
+.mobile-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .btn-mobile-menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 9px;
+    flex-shrink: 0;
+  }
+
+  .btn-mobile-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid var(--border-light);
+    color: var(--text-main);
+    border-radius: var(--radius-sm);
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .mobile-sidebar-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 55;
+  }
+
+  .sidebar {
+    position: fixed !important;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 264px !important;
+    z-index: 60;
+    transform: translateX(-105%);
+    transition: transform 0.2s ease !important;
+  }
+
+  .sidebar.mobile-open {
+    transform: translateX(0);
+  }
+
+  /* Restore all sidebar text labels inside the slide-out mobile drawer */
+  .sidebar .brand-text,
+  .sidebar .nav-section-title,
+  .sidebar .nav-badge,
+  .sidebar .system-status-indicator span,
+  .sidebar .nav-item span,
+  .sidebar .user-session-meta,
+  .sidebar .sidebar-logout-btn span {
+    display: inline-flex !important;
+  }
+
+  .sidebar .brand-text {
+    display: flex !important;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .sidebar .user-session-meta {
+    display: flex !important;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .sidebar .sidebar-header {
+    justify-content: space-between !important;
+    padding: 16px 16px !important;
+  }
+
+  .sidebar .nav-item {
+    justify-content: flex-start !important;
+    padding: 10px 12px !important;
+  }
+
+  .sidebar .sidebar-footer {
+    justify-content: stretch !important;
+    padding: 14px 16px !important;
+  }
+
+  .sidebar .user-session-card {
+    padding: 8px 10px !important;
+    justify-content: space-between !important;
+  }
+
+  .main-wrapper {
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .app-header {
+    flex-wrap: wrap !important;
+    padding: 10px 14px !important;
+    gap: 8px !important;
+  }
+
+  .header-search {
+    flex: 1 1 calc(100% - 50px) !important;
+    max-width: none !important;
+    min-width: 0 !important;
+  }
+
+  .header-actions {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap !important;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .content-area {
+    padding: 16px 14px !important;
+  }
+
+  .page-title-row {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 12px;
+  }
+
+  .page-title-group h2 {
+    font-size: 1.25rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .quick-action-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .dashboard-grid,
+  .dashboard-split,
+  #view-settings > div[style*="grid-template-columns"],
+  .form-row,
+  .form-row-2col,
+  .shift-checkbox-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .modal-dialog {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .seats-layout-container {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .toolbar-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-field,
+  .filter-select {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .stats-grid,
+  .quick-action-strip {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition: none !important;

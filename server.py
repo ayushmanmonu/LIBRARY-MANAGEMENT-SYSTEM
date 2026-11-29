@@ -19,8 +19,9 @@ from datetime import datetime, timezone
 
 DEFAULT_PORT = 8080
 DIRECTORY = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(DIRECTORY, "library.db")
+DB_PATH = os.environ.get("LIBRARY_DB_PATH", os.path.join(DIRECTORY, "library.db"))
 DB_LOCK = threading.Lock()
+ACTIVE_PORT = int(os.environ.get("PORT", DEFAULT_PORT))
 
 DEFAULT_ADMIN = {
     "username": "admin",
@@ -207,6 +208,22 @@ class LibraryHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path == "/api/health":
             self._send_json(200, {"ok": True, "db": os.path.basename(DB_PATH)})
+            return
+
+        if parsed.path == "/api/server-info":
+            lan_ip = get_local_ip()
+            host_header = self.headers.get("Host", "")
+            port = ACTIVE_PORT
+            if ":" in host_header:
+                try:
+                    port = int(host_header.split(":")[-1])
+                except ValueError:
+                    pass
+            self._send_json(200, {
+                "localIp": lan_ip,
+                "port": port,
+                "lanUrl": f"http://{lan_ip}:{port}",
+            })
             return
 
         if parsed.path == "/api/accounts":
@@ -558,6 +575,16 @@ class LibraryHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self._send_json(404, {"success": False, "message": "Unknown API endpoint."})
 
 
+def get_local_ip():
+    import socket
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            return s.getsockname()[0]
+    except Exception:
+        return "127.0.0.1"
+
+
 def find_available_port(start_port=DEFAULT_PORT):
     import socket
     port = start_port
@@ -570,24 +597,32 @@ def find_available_port(start_port=DEFAULT_PORT):
 
 
 def main():
+    global ACTIVE_PORT
     os.chdir(DIRECTORY)
     init_db()
-    port = find_available_port()
+    env_port = os.environ.get("PORT")
+    port = int(env_port) if env_port else find_available_port()
+    ACTIVE_PORT = port
     url = f"http://localhost:{port}"
+    lan_ip = get_local_ip()
+    lan_url = f"http://{lan_ip}:{port}"
 
-    print("=" * 60)
+    print("=" * 64)
     print(" 📚 RABINDRANATH TAGORE LIBRARY — Web Server + SQLite DB")
-    print("=" * 60)
-    print(f" Directory : {DIRECTORY}")
-    print(f" Database  : {DB_PATH}")
-    print(f" Local URL : {url}")
-    print("=" * 60)
-    print(" Press Ctrl+C in terminal to stop server.\n")
+    print("=" * 64)
+    print(f" Directory              : {DIRECTORY}")
+    print(f" Database               : {DB_PATH}")
+    print(f" Local URL (Device 1)   : {url}")
+    print(f" Network URL (Device 2) : {lan_url}")
+    print("=" * 64)
+    print(" Open the Network URL on your 2nd device (same Wi-Fi) to share")
+    print(" the same accounts & database. Press Ctrl+C to stop server.\n")
 
-    try:
-        webbrowser.open(url)
-    except Exception:
-        pass
+    if not env_port:
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
 
     socketserver.ThreadingTCPServer.allow_reuse_address = True
     with socketserver.ThreadingTCPServer(("", port), LibraryHTTPRequestHandler) as httpd:

@@ -356,7 +356,21 @@ const App = {
     });
   },
 
+  toggleMobileSidebar() {
+    const sidebar = document.getElementById("app-sidebar");
+    const backdrop = document.getElementById("mobile-sidebar-backdrop");
+    if (!sidebar) return;
+    const isOpen = sidebar.classList.toggle("mobile-open");
+    if (backdrop) backdrop.classList.toggle("open", isOpen);
+  },
+
+  closeMobileSidebar() {
+    document.getElementById("app-sidebar")?.classList.remove("mobile-open");
+    document.getElementById("mobile-sidebar-backdrop")?.classList.remove("open");
+  },
+
   switchView(viewName) {
+    this.closeMobileSidebar();
     this.currentView = viewName;
     document.querySelectorAll(".nav-item").forEach(item => {
       if (item.getAttribute("data-view") === viewName) {
@@ -2152,6 +2166,18 @@ const App = {
           : `<div style="min-width:0;overflow-wrap:anywhere;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Connected Library Code</div><div style="font-family:var(--font-mono);font-weight:700;margin-top:2px;">${this.escapeHtml(freshSession.libraryCode)}</div></div>${freshSession.role === "Shift Incharge" ? `<div style="min-width:0;overflow-wrap:anywhere;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Assigned Shift(s)</div><div style="font-weight:700;margin-top:2px;">${this.escapeHtml(freshSession.assignedShiftName || "None selected")} <button type="button" class="btn btn-secondary btn-sm" style="margin-left:8px;padding:2px 8px;font-size:11px;" onclick="App.openShiftInchargePickerModal()">Change</button></div></div>` : ''}`)
         : "";
 
+      const serverInfo = StorageService.getServerInfo();
+      const lanBoxHtml = serverInfo && serverInfo.lanUrl
+        ? `<div style="grid-column: 1 / -1; margin-top: 4px; padding: 12px 16px; background: var(--bg-main); border: 1px solid var(--border-light); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+            <div style="min-width:0;overflow-wrap:anywhere;">
+              <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">2nd Device Login URL (Same Wi-Fi Network)</div>
+              <div style="font-family: var(--font-mono); font-size: 13.5px; font-weight: 600; margin-top: 3px; color: var(--text-main);">${this.escapeHtml(serverInfo.lanUrl)}</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">Open this URL on your phone, tablet, or 2nd laptop to log in with any account created here.</div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="App.copyLibraryCode('${this.escapeHtml(serverInfo.lanUrl)}')">Copy URL</button>
+          </div>`
+        : "";
+
       summaryEl.innerHTML = `
         <div style="min-width:0;overflow-wrap:anywhere;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Full Name</div><div style="font-weight:700;margin-top:2px;">${this.escapeHtml(freshSession.name || "-")}</div></div>
         <div style="min-width:0;overflow-wrap:anywhere;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Username</div><div style="font-weight:700;margin-top:2px;">@${this.escapeHtml(freshSession.username || "-")}</div></div>
@@ -2161,6 +2187,7 @@ const App = {
         <div style="min-width:0;overflow-wrap:anywhere;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Library / Branch</div><div style="font-weight:700;margin-top:2px;">${this.escapeHtml(freshSession.libraryName || settings.libraryName || "-")}</div></div>
         <div style="min-width:0;overflow-wrap:anywhere;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Account Created</div><div style="font-weight:700;margin-top:2px;">${this.escapeHtml(createdDate)}</div></div>
         ${codeHtml}
+        ${lanBoxHtml}
       `;
     }
   },
