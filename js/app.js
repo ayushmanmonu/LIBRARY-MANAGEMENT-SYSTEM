@@ -2167,16 +2167,24 @@ const App = {
         : "";
 
       const serverInfo = StorageService.getServerInfo();
-      const lanBoxHtml = serverInfo && serverInfo.lanUrl
+      const isGlobalDb = Boolean(serverInfo && StorageService._hasServerApi());
+      const currentOrigin = typeof window !== "undefined" && window.location ? window.location.origin : "";
+      const shareUrl = serverInfo && serverInfo.lanUrl && (currentOrigin.includes("localhost") || currentOrigin.includes("127.0.0.1"))
+        ? serverInfo.lanUrl
+        : currentOrigin;
+      const lanBoxHtml = isGlobalDb
         ? `<div style="grid-column: 1 / -1; margin-top: 4px; padding: 12px 16px; background: var(--bg-main); border: 1px solid var(--border-light); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
             <div style="min-width:0;overflow-wrap:anywhere;">
-              <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">2nd Device Login URL (Same Wi-Fi Network)</div>
-              <div style="font-family: var(--font-mono); font-size: 13.5px; font-weight: 600; margin-top: 3px; color: var(--text-main);">${this.escapeHtml(serverInfo.lanUrl)}</div>
-              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">Open this URL on your phone, tablet, or 2nd laptop to log in with any account created here.</div>
+              <div style="font-size: 11px; color: var(--success-text); text-transform: uppercase; font-weight: 600;">● Global Database Connected (${this.escapeHtml(shareUrl || "Shared Server")})</div>
+              <div style="font-family: var(--font-mono); font-size: 13.5px; font-weight: 600; margin-top: 3px; color: var(--text-main);">${this.escapeHtml(shareUrl)}</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">All sign-up details and library data are saved on the server database. Open this URL on any device to log in to your account.</div>
             </div>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="App.copyLibraryCode('${this.escapeHtml(serverInfo.lanUrl)}')">Copy URL</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="App.copyLibraryCode('${this.escapeHtml(shareUrl)}')">Copy URL</button>
           </div>`
-        : "";
+        : `<div style="grid-column: 1 / -1; margin-top: 4px; padding: 12px 16px; background: var(--warning-light); border: 1px solid var(--border-light); border-radius: 8px;">
+            <div style="font-size: 11px; color: var(--warning-text); text-transform: uppercase; font-weight: 600;">Local Browser Mode Only</div>
+            <div style="font-size: 12px; color: var(--text-main); margin-top: 3px;">Run <code>python3 server.py</code> (or deploy to Render/Railway) to save sign-ups globally across all devices.</div>
+          </div>`;
 
       summaryEl.innerHTML = `
         <div style="min-width:0;overflow-wrap:anywhere;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Full Name</div><div style="font-weight:700;margin-top:2px;">${this.escapeHtml(freshSession.name || "-")}</div></div>

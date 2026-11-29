@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: rabindranath-tagore-library
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python3 server.py
+    envVars:
+      - key: LIBRARY_DB_PATH
+        value: /tmp/library.db
