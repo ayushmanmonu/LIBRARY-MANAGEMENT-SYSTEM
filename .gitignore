@@ -1,0 +1,13 @@
+# Local SQLite database (contains runtime user accounts & student records)
+library.db
+library.db-wal
+library.db-shm
+
+# Python cache
+__pycache__/
+*.pyc
+
+# macOS / IDE
+.DS_Store
+.vscode/
+.idea/
