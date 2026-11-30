@@ -223,6 +223,11 @@ const StorageService = {
       })
       .join(", ");
 
+    if (this._isCloudMode()) {
+      CloudService.updateMyAssignedShifts(cleanIds).catch(() => {});
+      return { success: true, assignedShiftIds: cleanIds, assignedShiftName: names };
+    }
+
     const cleanUser = session.username.toLowerCase();
     const apiRes = this._apiSync("POST", "/api/accounts/update-shifts", {
       username: cleanUser,
@@ -296,11 +301,219 @@ const StorageService = {
     return this._keyForUser(this.getCurrentUsername(), baseKey);
   },
 
+  _cloudCache: {},
+
+  _isCloudMode() {
+    return typeof CloudService !== "undefined" && CloudService.isConfigured();
+  },
+
+  _hydrateFromCloud(payload) {
+    this._suppressDbWrite = true;
+    try {
+      const flatAttendance = [];
+      Object.keys(payload.attendanceByDate || {}).forEach(date => {
+        (payload.attendanceByDate[date] || []).forEach(r => {
+          flatAttendance.push({
+            id: `${r.studentId}_${date}`,
+            date,
+            studentId: r.studentId,
+            status: r.status,
+            checkInTime: r.entryTime || "--:--",
+            checkOutTime: r.exitTime || "--:--",
+            notes: r.notes || ""
+          });
+        });
+      });
+
+      this._cloudCache[STORAGE_KEYS.SHIFTS] = JSON.stringify(payload.shifts || []);
+      this._cloudCache[STORAGE_KEYS.STUDENTS] = JSON.stringify(payload.students || []);
+      this._cloudCache[STORAGE_KEYS.ATTENDANCE] = JSON.stringify(flatAttendance);
+      this._cloudCache[STORAGE_KEYS.FEE_RECORDS] = JSON.stringify(payload.feeRecords || []);
+      this._cloudCache[STORAGE_KEYS.BOOKS] = JSON.stringify(payload.books || []);
+      this._cloudCache[STORAGE_KEYS.BOOK_ISSUES] = JSON.stringify(payload.bookIssues || []);
+      this._cloudCache[STORAGE_KEYS.BOOK_WAITLIST] = JSON.stringify(payload.bookWaitlist || []);
+      this._cloudCache[STORAGE_KEYS.SETTINGS] = JSON.stringify(payload.settings || DEFAULT_SETTINGS);
+    } finally {
+      this._suppressDbWrite = false;
+    }
+  },
+
+  _syncKeyToSupabase(baseKey, rawValue) {
+    if (!this._isCloudMode() || !CloudService.profile) return;
+    const sb = CloudService.initClient();
+    const libId = CloudService.profile.library_id;
+    let parsed;
+    try {
+      parsed = JSON.parse(rawValue);
+    } catch {
+      return;
+    }
+
+    const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v || ""));
+    const ensureUuid = (obj) => {
+      if (!isUuid(obj.id)) obj.id = crypto.randomUUID();
+      return obj.id;
+    };
+
+    if (baseKey === STORAGE_KEYS.SETTINGS) {
+      sb.from("libraries").update({
+        name: parsed.libraryName,
+        address: parsed.address || "",
+        upi_id: parsed.upiId || "",
+        contact_phone: parsed.contactPhone || "",
+        seat_capacity: Number(parsed.totalSeats) || 40,
+        currency: parsed.currency || "₹",
+        late_fee_days: Number(parsed.lateFeeDays) || 1,
+        late_fee_amount: Number(parsed.lateFeeAmount ?? 10)
+      }).eq("id", libId).then(() => {});
+    } else if (baseKey === STORAGE_KEYS.SHIFTS) {
+      const rows = (parsed || []).map(sh => ({
+        id: ensureUuid(sh),
+        library_id: libId,
+        name: sh.name,
+        start_time: sh.startTime,
+        end_time: sh.endTime,
+        duration_hours: Number(sh.durationHours) || 6,
+        fee: Number(sh.fee) || 800,
+        color: sh.color || "#3b82f6"
+      }));
+      sb.from("shifts").upsert(rows, { onConflict: "id" }).then(() => {});
+    } else if (baseKey === STORAGE_KEYS.STUDENTS) {
+      const stuRows = (parsed || []).map(s => ({
+        id: ensureUuid(s),
+        library_id: libId,
+        roll_no: s.rollNo,
+        name: s.name,
+        phone: s.phone || "",
+        whatsapp: s.whatsapp || "",
+        email: s.email || "",
+        address: s.address || "",
+        parents_name: s.parentsName || "",
+        parents_phone: s.parentsPhone || "",
+        enrolled_date: s.enrolledDate || new Date().toISOString().split("T")[0],
+        seat_number: s.seatNumber || "",
+        fee_amount: Number(s.feeAmount) || 800,
+        fee_status: s.feeStatus || "Unpaid",
+        due_date: s.dueDate || null,
+        last_payment_receipt_no: s.lastPaymentReceiptNo || "",
+        last_payment_date: s.lastPaymentDate || null,
+        payment_mode: s.paymentMode || "",
+        id_proof: s.idProof || "",
+        status: s.status || "Active",
+        avatar_color: s.avatarColor || "#171717"
+      }));
+      const ssRows = [];
+      (parsed || []).forEach(s => {
+        (s.shiftIds || []).forEach(shId => {
+          if (isUuid(shId)) ssRows.push({ student_id: s.id, shift_id: shId, library_id: libId });
+        });
+      });
+      sb.from("students").upsert(stuRows, { onConflict: "id" }).then(() => {
+        if (ssRows.length > 0) sb.from("student_shifts").upsert(ssRows, { onConflict: "student_id,shift_id" }).then(() => {});
+      });
+    } else if (baseKey === STORAGE_KEYS.ATTENDANCE) {
+      const rows = (parsed || []).filter(a => isUuid(a.studentId)).map(a => ({
+        library_id: libId,
+        student_id: a.studentId,
+        date: a.date,
+        status: a.status,
+        entry_time: a.checkInTime || "",
+        exit_time: a.checkOutTime || "",
+        notes: a.notes || ""
+      }));
+      if (rows.length > 0) {
+        sb.from("attendance").upsert(rows, { onConflict: "library_id,student_id,date" }).then(() => {});
+      }
+    } else if (baseKey === STORAGE_KEYS.FEE_RECORDS) {
+      const rows = (parsed || []).map(f => ({
+        id: ensureUuid(f),
+        library_id: libId,
+        receipt_no: f.receiptNo || "",
+        student_id: isUuid(f.studentId) ? f.studentId : null,
+        student_name: f.studentName || "",
+        roll_no: f.rollNo || "",
+        shift_name: f.shiftName || "",
+        seat_number: f.seatNumber || "",
+        amount: Number(f.amount) || 0,
+        payment_mode: f.paymentMode || "Cash",
+        payment_date: f.paymentDate || new Date().toISOString().split("T")[0],
+        next_due_date: f.nextDueDate || null,
+        notes: f.notes || ""
+      }));
+      if (rows.length > 0) sb.from("fee_records").upsert(rows, { onConflict: "id" }).then(() => {});
+    } else if (baseKey === STORAGE_KEYS.BOOKS) {
+      const rows = (parsed || []).map(b => ({
+        id: ensureUuid(b),
+        library_id: libId,
+        book_code: b.bookCode,
+        title: b.title,
+        author: b.author || "Unknown",
+        category: b.category || "General",
+        isbn: b.isbn || "",
+        shelf_location: b.shelfLocation || "Shelf A-1",
+        total_copies: Number(b.totalCopies) || 1,
+        qr_payload: b.qrPayload || ""
+      }));
+      if (rows.length > 0) sb.from("books").upsert(rows, { onConflict: "id" }).then(() => {});
+    } else if (baseKey === STORAGE_KEYS.BOOK_ISSUES) {
+      const rows = (parsed || []).filter(i => isUuid(i.bookId)).map(i => ({
+        id: ensureUuid(i),
+        library_id: libId,
+        book_id: i.bookId,
+        book_code: i.bookCode || "",
+        book_title: i.bookTitle || "",
+        shelf_location: i.shelfLocation || "",
+        student_id: isUuid(i.studentId) ? i.studentId : null,
+        student_name: i.studentName || "",
+        student_phone: i.studentPhone || "",
+        student_whatsapp: i.studentWhatsapp || "",
+        issue_date: i.issueDate || new Date().toISOString().split("T")[0],
+        duration_days: Number(i.durationDays) || 7,
+        due_date: i.dueDate,
+        return_date: i.returnDate || null,
+        status: i.status || "Issued",
+        late_fine_paid: Number(i.lateFinePaid) || 0,
+        overdue_days_at_return: Number(i.overdueDaysAtReturn) || 0,
+        notes: i.notes || ""
+      }));
+      if (rows.length > 0) sb.from("book_loans").upsert(rows, { onConflict: "id" }).then(() => {});
+    } else if (baseKey === STORAGE_KEYS.BOOK_WAITLIST) {
+      const rows = (parsed || []).filter(w => isUuid(w.bookId)).map(w => ({
+        id: ensureUuid(w),
+        library_id: libId,
+        book_id: w.bookId,
+        book_code: w.bookCode || "",
+        book_title: w.bookTitle || "",
+        student_id: isUuid(w.studentId) ? w.studentId : null,
+        student_name: w.studentName || "",
+        student_phone: w.studentPhone || "",
+        student_whatsapp: w.studentWhatsapp || "",
+        requested_duration_days: Number(w.requestedDurationDays) || 7,
+        requested_at: w.requestedAt || new Date().toISOString().split("T")[0],
+        expected_available_date: w.expectedAvailableDate || null,
+        status: w.status || "Waiting",
+        notified_at: w.notifiedAt || null,
+        notes: w.notes || ""
+      }));
+      if (rows.length > 0) sb.from("waiting_list").upsert(rows, { onConflict: "id" }).then(() => {});
+    }
+  },
+
   _getItem(baseKey) {
+    if (this._isCloudMode()) {
+      return this._cloudCache[baseKey] !== undefined ? this._cloudCache[baseKey] : null;
+    }
     return localStorage.getItem(this._key(baseKey));
   },
 
   _setItem(baseKey, value) {
+    if (this._isCloudMode()) {
+      this._cloudCache[baseKey] = String(value);
+      if (!this._suppressDbWrite) {
+        this._syncKeyToSupabase(baseKey, String(value));
+      }
+      return;
+    }
     localStorage.setItem(this._key(baseKey), value);
     if (!this._suppressDbWrite) {
       this._apiAsync("POST", "/api/workspace/set", {
@@ -312,6 +525,10 @@ const StorageService = {
   },
 
   _removeItem(baseKey) {
+    if (this._isCloudMode()) {
+      delete this._cloudCache[baseKey];
+      return;
+    }
     localStorage.removeItem(this._key(baseKey));
     if (!this._suppressDbWrite) {
       const user = this.getCurrentUsername();
@@ -432,6 +649,9 @@ const StorageService = {
   },
 
   getAuthSession() {
+    if (this._isCloudMode()) {
+      return CloudService.toAppSession();
+    }
     try {
       const session = localStorage.getItem(STORAGE_KEYS.AUTH_SESSION);
       if (!session) return null;
@@ -643,6 +863,11 @@ const StorageService = {
     if (!session || !this.isAdminRole(session.role)) {
       return { success: false, message: "Only Library Administrators can regenerate the 4-digit library code." };
     }
+    if (this._isCloudMode()) {
+      CloudService.updateMyAssignedShifts(cleanIds).catch(() => {});
+      return { success: true, assignedShiftIds: cleanIds, assignedShiftName: names };
+    }
+
     const cleanUser = session.username.toLowerCase();
     let newCode = "";
 
@@ -793,6 +1018,7 @@ const StorageService = {
       throw new Error("At least one shift must remain in the system.");
     }
     this._setItem(STORAGE_KEYS.SHIFTS, JSON.stringify(shifts));
+    if (this._isCloudMode()) CloudService.initClient().from("shifts").delete().eq("id", shiftId).then(() => {});
     return true;
   },
 
@@ -1021,6 +1247,7 @@ const StorageService = {
   deleteStudent(id) {
     const students = this.getStudents().filter(s => s.id !== id);
     this._setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+    if (this._isCloudMode()) CloudService.initClient().from("students").delete().eq("id", id).then(() => {});
     return true;
   },
 
@@ -1388,6 +1615,7 @@ const StorageService = {
     }
     const books = this._getRawBooks().filter(b => b.id !== bookId);
     this._setItem(STORAGE_KEYS.BOOKS, JSON.stringify(books));
+    if (this._isCloudMode()) CloudService.initClient().from("books").delete().eq("id", bookId).then(() => {});
     return true;
   },
 
@@ -1537,6 +1765,7 @@ const StorageService = {
   deleteBookIssue(issueId) {
     const issues = this._getRawBookIssues().filter(i => i.id !== issueId);
     this._setItem(STORAGE_KEYS.BOOK_ISSUES, JSON.stringify(issues));
+    if (this._isCloudMode()) CloudService.initClient().from("book_loans").delete().eq("id", issueId).then(() => {});
     return true;
   },
 

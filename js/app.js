@@ -14,8 +14,30 @@ const App = {
   activeScannedBookId: null,
   initialized: false,
 
-  init() {
+  async init() {
     this.initTheme();
+
+    if (typeof CloudService !== "undefined" && CloudService.isConfigured()) {
+      const sb = CloudService.initClient();
+      sb?.auth.onAuthStateChange(async (event) => {
+        if (event === "PASSWORD_RECOVERY") {
+          const newPw = prompt("Enter your new password (minimum 8 characters):");
+          if (newPw && newPw.length >= 8) {
+            const { error } = await sb.auth.updateUser({ password: newPw });
+            this.showToast(error ? error.message : "Password updated! You can now sign in.", error ? "error" : "success");
+          }
+        }
+      });
+
+      const cloudSession = await CloudService.restoreSession();
+      if (!cloudSession) {
+        this.showLoginScreen();
+        return;
+      }
+      this.showAppScreen(cloudSession);
+      return;
+    }
+
     StorageService.init();
 
     // Check authentication
@@ -78,6 +100,142 @@ const App = {
 
     const usernameInput = document.getElementById("login-username");
     if (usernameInput) usernameInput.focus();
+    this.initAuthQuotes();
+  },
+
+  initAuthQuotes() {
+    if (this._quoteInterval) return;
+    const quotes = [
+      { text: "“A library is not a luxury but one of the necessities of life.”", author: "— Henry Ward Beecher" },
+      { text: "“The only thing that you absolutely have to know, is the location of the library.”", author: "— Albert Einstein" },
+      { text: "“I have always imagined that Paradise will be a kind of library.”", author: "— Jorge Luis Borges" },
+      { text: "“Libraries store the energy that fuels the imagination.”", author: "— Sidney Sheldon" }
+    ];
+    let idx = 0;
+    this._quoteInterval = setInterval(() => {
+      const box = document.getElementById("auth-rotating-quote");
+      if (!box) return;
+      idx = (idx + 1) % quotes.length;
+      box.innerHTML = `${quotes[idx].text}<span>${quotes[idx].author}</span>`;
+    }, 6500);
+  },
+
+  selectLoginRoleCard(btn) {
+    if (!btn) return;
+    btn.closest(".role-cards-grid")?.querySelectorAll(".role-card-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const role = btn.getAttribute("data-role") || "Library Administrator";
+    const userInput = document.getElementById("login-username");
+    if (userInput) {
+      if (role === "Library Administrator") userInput.placeholder = "Admin email or phone";
+      else if (role === "Shift Incharge") userInput.placeholder = "Shift Incharge email or phone";
+      else userInput.placeholder = "Hall Staff email or phone";
+    }
+  },
+
+  selectSignupRoleCard(btn) {
+    if (!btn) return;
+    btn.closest(".role-cards-grid")?.querySelectorAll(".role-card-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const role = btn.getAttribute("data-role") || "Library Administrator";
+    const select = document.getElementById("signup-role");
+    if (select) {
+      select.value = role;
+      this.handleSignupRoleChange();
+    }
+  },
+
+  setSignupStep(step) {
+    const stepNum = Number(step) || 1;
+    const form = document.getElementById("signup-form");
+    if (!form) return;
+
+    if (stepNum === 2) {
+      const nameVal = document.getElementById("signup-name")?.value.trim();
+      const userVal = document.getElementById("signup-username")?.value.trim();
+      if (!nameVal || !userVal) {
+        this.showAuthAlert("Please enter your Full Name and Employee ID / Username first.");
+        return;
+      }
+    }
+    if (stepNum === 3) {
+      const role = document.getElementById("signup-role")?.value;
+      const emailVal = document.getElementById("signup-email")?.value.trim();
+      const codeVal = document.getElementById("signup-library-code")?.value.trim();
+      if (!emailVal) {
+        this.showAuthAlert("Please enter your Email Address.");
+        return;
+      }
+      if (role !== "Library Administrator" && (!codeVal || codeVal.length < 8)) {
+        this.showAuthAlert("Please enter the 8-character Library Invite Code from your Administrator.");
+        return;
+      }
+    }
+
+    const alertBox = document.getElementById("login-alert-error");
+    if (alertBox) alertBox.style.display = "none";
+
+    form.querySelectorAll(".signup-step-pane").forEach(p => {
+      p.classList.toggle("active", Number(p.getAttribute("data-signup-step")) === stepNum);
+    });
+    document.querySelectorAll("#signup-steps-bar .signup-step-item").forEach(item => {
+      const s = Number(item.getAttribute("data-step-indicator"));
+      item.classList.toggle("active", s === stepNum);
+      item.classList.toggle("done", s < stepNum);
+    });
+  },
+
+  updatePasswordStrengthMeter(pw) {
+    const bar = document.getElementById("signup-pw-bar");
+    const label = document.getElementById("signup-pw-label");
+    if (!bar || !label) return;
+    let score = 0;
+    if (pw.length >= 8) score++;
+    if (/[A-Z]/.test(pw)) score++;
+    if (/[a-z]/.test(pw)) score++;
+    if (/[0-9]/.test(pw)) score++;
+    if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+    const pct = (score / 5) * 100;
+    bar.style.width = `${pct}%`;
+    if (pw.length === 0) {
+      bar.style.background = "var(--border-medium)";
+      label.textContent = "Use 8+ chars with upper, lower, number & symbol";
+    } else if (score <= 2) {
+      bar.style.background = "var(--danger)";
+      label.textContent = "Weak — add uppercase, numbers & symbols";
+    } else if (score <= 4) {
+      bar.style.background = "var(--warning)";
+      label.textContent = "Good — add a special symbol for maximum security";
+    } else {
+      bar.style.background = "var(--success)";
+      label.textContent = "Strong password";
+    }
+  },
+
+  showAuthAlert(msg, isSuccess = false) {
+    const alertBox = document.getElementById("login-alert-error");
+    const alertMsg = document.getElementById("login-alert-msg");
+    if (alertBox && alertMsg) {
+      alertMsg.textContent = msg;
+      alertBox.className = isSuccess ? "login-alert success" : "login-alert";
+      alertBox.style.display = "flex";
+    }
+    if (!isSuccess) {
+      const card = document.querySelector(".login-card");
+      if (card) {
+        card.classList.remove("shake-error");
+        void card.offsetWidth;
+        card.classList.add("shake-error");
+      }
+    }
+  },
+
+  setAuthButtonLoading(btnId, loading) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.disabled = loading;
+    btn.classList.toggle("is-loading", loading);
   },
 
   setAuthMode(mode) {
@@ -87,9 +245,11 @@ const App = {
     const demoBox = document.getElementById("demo-account-box");
     const loginForm = document.getElementById("login-form");
     const signupForm = document.getElementById("signup-form");
+    const approvalScreen = document.getElementById("signup-approval-screen");
     const alertBox = document.getElementById("login-alert-error");
 
     if (alertBox) alertBox.style.display = "none";
+    if (approvalScreen) approvalScreen.style.display = "none";
 
     if (mode === "signup") {
       tabLogin?.classList.remove("active");
@@ -98,6 +258,7 @@ const App = {
       if (loginForm) loginForm.style.display = "none";
       if (signupForm) {
         signupForm.style.display = "flex";
+        this.setSignupStep(1);
         this.handleSignupRoleChange();
         document.getElementById("signup-name")?.focus();
       }
@@ -237,31 +398,45 @@ const App = {
     this.togglePasswordVisibility("login-password", "eye-icon-pw");
   },
 
-  handleLogin(e) {
+  async handleLogin(e) {
     if (e) e.preventDefault();
     const userInput = document.getElementById("login-username");
     const passInput = document.getElementById("login-password");
     const errAlert = document.getElementById("login-alert-error");
-    const errMsg = document.getElementById("login-alert-msg");
 
     const username = userInput ? userInput.value : "";
     const password = passInput ? passInput.value : "";
 
-    const res = StorageService.login(username, password);
-    if (!res.success) {
-      if (errAlert && errMsg) {
-        errMsg.textContent = res.message;
-        errAlert.className = "login-alert";
-        errAlert.style.display = "flex";
+    this.setAuthButtonLoading("btn-login-submit", true);
+    try {
+      const res = (typeof CloudService !== "undefined" && CloudService.isConfigured())
+        ? await CloudService.login(username, password)
+        : StorageService.login(username, password);
+
+      if (!res.success) {
+        this.showAuthAlert(res.message, false);
+        return;
       }
-      return;
+
+      if (errAlert) errAlert.style.display = "none";
+      if (passInput) passInput.value = "";
+
+      this.showAppScreen(res.session);
+      this.showToast(`Welcome back, ${res.session.name}!`, "success");
+    } finally {
+      this.setAuthButtonLoading("btn-login-submit", false);
     }
+  },
 
-    if (errAlert) errAlert.style.display = "none";
-    if (passInput) passInput.value = "";
-
-    this.showAppScreen(res.session);
-    this.showToast(`Welcome back, ${res.session.name}!`, "success");
+  async openForgotPasswordPrompt() {
+    const email = prompt("Enter your registered email address to receive a password reset link:");
+    if (!email || !email.trim()) return;
+    if (typeof CloudService !== "undefined" && CloudService.isConfigured()) {
+      const res = await CloudService.forgotPassword(email);
+      this.showToast(res.message, res.success ? "success" : "error");
+    } else {
+      this.showToast("Password reset via email requires Supabase Cloud configuration.", "info");
+    }
   },
 
   handleSignupRoleChange() {
@@ -271,15 +446,15 @@ const App = {
     const codeGroup = document.getElementById("signup-library-code-group");
     const codeInput = document.getElementById("signup-library-code");
 
-    if (libNameGroup) libNameGroup.style.display = isAdmin ? "flex" : "none";
-    if (codeGroup) codeGroup.style.display = isAdmin ? "none" : "flex";
+    if (libNameGroup) libNameGroup.style.display = isAdmin ? "block" : "none";
+    if (codeGroup) codeGroup.style.display = isAdmin ? "none" : "block";
     if (codeInput) {
       codeInput.required = !isAdmin;
       if (isAdmin) codeInput.value = "";
     }
   },
 
-  handleSignup(e) {
+  async handleSignup(e) {
     if (e) e.preventDefault();
     const name = document.getElementById("signup-name")?.value;
     const username = document.getElementById("signup-username")?.value;
@@ -292,49 +467,132 @@ const App = {
     const confirmPassword = document.getElementById("signup-confirm-password")?.value;
 
     const alertBox = document.getElementById("login-alert-error");
-    const alertMsg = document.getElementById("login-alert-msg");
 
-    const res = StorageService.register({
-      name,
-      username,
-      role,
-      email,
-      phone,
-      libraryName,
-      libraryCode,
-      password,
-      confirmPassword
-    });
+    this.setAuthButtonLoading("btn-signup-submit", true);
+    try {
+      const res = (typeof CloudService !== "undefined" && CloudService.isConfigured())
+        ? await CloudService.register({
+            fullName: name,
+            email,
+            phone,
+            role,
+            password,
+            confirmPassword,
+            libraryName,
+            inviteCode: libraryCode
+          })
+        : StorageService.register({
+            name,
+            username,
+            role,
+            email,
+            phone,
+            libraryName,
+            libraryCode,
+            password,
+            confirmPassword
+          });
 
-    if (!res.success) {
-      if (alertBox && alertMsg) {
-        alertMsg.textContent = res.message;
-        alertBox.className = "login-alert";
-        alertBox.style.display = "flex";
+      if (!res.success) {
+        this.showAuthAlert(res.message, false);
+        return;
       }
-      return;
+
+      if (alertBox) alertBox.style.display = "none";
+
+      // Reset signup inputs
+      const form = document.getElementById("signup-form");
+      if (form) form.reset();
+
+      if (res.pendingApproval || res.pendingEmailConfirmation) {
+        if (form) form.style.display = "none";
+        const approvalScreen = document.getElementById("signup-approval-screen");
+        const approvalDesc = document.getElementById("signup-approval-desc");
+        if (approvalDesc) approvalDesc.textContent = res.message;
+        if (approvalScreen) {
+          approvalScreen.style.display = "block";
+        } else {
+          this.setAuthMode("login");
+          this.showAuthAlert(res.message, true);
+        }
+        this.showToast(res.message, "success");
+        return;
+      }
+
+      // Directly login and launch dashboard
+      this.showAppScreen(res.session);
+      this.showToast(`Account created! Welcome to Rabindranath Tagore Library, ${res.session.name}!`, "success");
+    } finally {
+      this.setAuthButtonLoading("btn-signup-submit", false);
     }
-
-    if (alertBox) alertBox.style.display = "none";
-
-    // Reset signup inputs
-    const form = document.getElementById("signup-form");
-    if (form) form.reset();
-
-    // Directly login and launch dashboard
-    this.showAppScreen(res.session);
-    this.showToast(`Account created! Welcome to Rabindranath Tagore Library, ${res.account.name}!`, "success");
   },
 
-  handleLogout() {
+  async handleLogout() {
     if (confirm("Are you sure you want to sign out of the Library System?")) {
       if (typeof this.stopQrScanner === "function") {
         this.stopQrScanner();
       }
       document.querySelectorAll(".modal-overlay.open").forEach(m => m.classList.remove("open"));
+      if (typeof CloudService !== "undefined" && CloudService.isConfigured()) {
+        await CloudService.logout(false);
+      }
       StorageService.logout();
       this.showLoginScreen();
       this.showToast("Signed out successfully.", "info");
+    }
+  },
+
+  async logoutAllDevices() {
+    if (!confirm("Sign out from all active phones, tablets, and computers?")) return;
+    if (typeof CloudService !== "undefined" && CloudService.isConfigured()) {
+      await CloudService.logout(true);
+    }
+    StorageService.logout();
+    this.showLoginScreen();
+    this.showToast("Signed out from all devices.", "success");
+  },
+
+  async importLegacyDataToCloud() {
+    if (typeof CloudService === "undefined" || !CloudService.isConfigured()) {
+      this.showToast("Configure Supabase environment variables first to upload local data.", "error");
+      return;
+    }
+    try {
+      const res = await CloudService.importLegacyLocalStorageToCloud();
+      this.refreshAll();
+      this.showToast(`Imported ${res.studentsImported} students and ${res.booksImported} books to cloud!`, "success");
+    } catch (err) {
+      this.showToast(err.message, "error");
+    }
+  },
+
+  async generateCloudInvite() {
+    try {
+      const inv = await CloudService.generateInviteCode();
+      this.renderSettings(StorageService.getSettings());
+      this.showToast(`Generated 8-char invite code: ${inv.code} (valid 48h)`, "success");
+    } catch (err) {
+      this.showToast(err.message, "error");
+    }
+  },
+
+  async revokeCloudInvite(id) {
+    try {
+      await CloudService.revokeInviteCode(id);
+      this.renderSettings(StorageService.getSettings());
+      this.showToast("Invite code revoked.", "info");
+    } catch (err) {
+      this.showToast(err.message, "error");
+    }
+  },
+
+  async approveCloudStaff(profileId, status) {
+    try {
+      await CloudService.updateStaffApproval(profileId, status);
+      this.renderSettings(StorageService.getSettings());
+      this.showToast(`Staff account ${status}.`, "success");
+    } catch (err) {
+      this.showToast(err.message, "error");
     }
   },
 
@@ -369,6 +627,12 @@ const App = {
     document.getElementById("mobile-sidebar-backdrop")?.classList.remove("open");
   },
 
+  toggleSidebarCollapse() {
+    const sidebar = document.getElementById("app-sidebar");
+    if (!sidebar) return;
+    sidebar.classList.toggle("collapsed");
+  },
+
   switchView(viewName) {
     this.closeMobileSidebar();
     this.currentView = viewName;
@@ -378,6 +642,10 @@ const App = {
       } else {
         item.classList.remove("active");
       }
+    });
+
+    document.querySelectorAll("#mobile-bottom-nav .mobile-bottom-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.getAttribute("data-view") === viewName);
     });
 
     document.querySelectorAll(".view-panel").forEach(panel => {
@@ -933,6 +1201,14 @@ const App = {
     document.getElementById("kpi-present-count").textContent = stats.attendanceToday.present + stats.attendanceToday.late;
     document.getElementById("dashboard-pending-badge").textContent = `${stats.unpaidCount} Pending`;
 
+    const bellBadge = document.getElementById("notifications-bell-badge");
+    if (bellBadge) {
+      bellBadge.textContent = stats.unpaidCount > 99 ? "99+" : String(stats.unpaidCount);
+      bellBadge.style.display = stats.unpaidCount > 0 ? "inline-flex" : "none";
+    }
+
+    this.renderDashboardCharts(stats, settings);
+
     // Shift breakdown
     const shiftContainer = document.getElementById("dashboard-shifts-breakdown");
     if (shiftContainer) {
@@ -1064,6 +1340,71 @@ const App = {
     this.refreshAll();
   },
 
+  renderDashboardCharts(stats, settings) {
+    if (typeof window.Chart === "undefined") return;
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const textColor = isDark ? "#cbd5e1" : "#475569";
+    const gridColor = isDark ? "rgba(255,255,255,0.08)" : "rgba(20,61,43,0.08)";
+    const currency = (settings && settings.currency) || "₹";
+
+    const feeCanvas = document.getElementById("chart-fee-collection");
+    if (feeCanvas) {
+      if (this._feeChart) this._feeChart.destroy();
+      const collected = Number(stats.totalFeesCollected || 0);
+      const pending = Number(stats.totalFeesPending || 0);
+      this._feeChart = new window.Chart(feeCanvas, {
+        type: "doughnut",
+        data: {
+          labels: [`Collected (${currency})`, `Pending (${currency})`],
+          datasets: [{
+            data: collected + pending > 0 ? [collected, pending] : [1, 0],
+            backgroundColor: ["#143d2b", "#b88b3a"],
+            borderColor: isDark ? "#121e18" : "#ffffff",
+            borderWidth: 3,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "66%",
+          plugins: {
+            legend: { position: "bottom", labels: { color: textColor, boxWidth: 12, padding: 14 } }
+          }
+        }
+      });
+    }
+
+    const attCanvas = document.getElementById("chart-attendance-trend");
+    if (attCanvas) {
+      if (this._attChart) this._attChart.destroy();
+      const shiftLabels = (stats.shiftStats || []).map(s => s.name);
+      const shiftOccupied = (stats.shiftStats || []).map(s => s.count);
+      const shiftVacant = (stats.shiftStats || []).map(s => Math.max(0, s.capacity - s.count));
+      this._attChart = new window.Chart(attCanvas, {
+        type: "bar",
+        data: {
+          labels: shiftLabels.length ? shiftLabels : ["No Shifts"],
+          datasets: [
+            { label: "Occupied Seats", data: shiftOccupied.length ? shiftOccupied : [0], backgroundColor: "#143d2b", borderRadius: 6 },
+            { label: "Vacant Desks", data: shiftVacant.length ? shiftVacant : [0], backgroundColor: isDark ? "rgba(201,162,77,0.35)" : "rgba(184,139,58,0.28)", borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, ticks: { color: textColor }, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { color: textColor, precision: 0 }, grid: { color: gridColor } }
+          },
+          plugins: {
+            legend: { position: "bottom", labels: { color: textColor, boxWidth: 12, padding: 14 } }
+          }
+        }
+      });
+    }
+  },
+
   renderSeats() {
     const allShifts = StorageService.getShifts();
     const assignedShiftIds = StorageService.getAssignedShiftIds();
@@ -1116,13 +1457,19 @@ const App = {
         // Occupied desk
         const initials = student.name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
         const feeDotClass = student.feeStatus === "Paid" ? "paid" : (student.feeStatus === "Overdue" ? "overdue" : "unpaid");
+        const statusCardClass = student.feeStatus === "Paid" ? "fee-paid" : (student.feeStatus === "Overdue" ? "fee-overdue" : "fee-unpaid");
         html += `
-          <div class="seat-box occupied" onclick="App.openEditStudentModal('${student.id}')" title="Seat #${seatNum}: ${this.escapeHtml(student.name)}">
+          <div class="seat-box occupied ${statusCardClass}" onclick="App.openEditStudentModal('${student.id}')" title="Seat #${seatNum}: ${this.escapeHtml(student.name)}">
             <span class="seat-fee-dot ${feeDotClass}"></span>
             <span class="seat-number-tag">DESK ${seatNum}</span>
-            <div class="seat-student-avatar" style="background-color: ${student.avatarColor || '#4f46e5'};">${initials}</div>
+            <div class="seat-student-avatar" style="background-color: ${student.avatarColor || '#143d2b'};">${initials}</div>
             <div class="seat-student-name">${this.escapeHtml(student.name)}</div>
             <div style="font-size: 10px; color: var(--text-muted);">${student.rollNo}</div>
+            <div class="seat-hover-tooltip" role="tooltip">
+              <strong>${this.escapeHtml(student.name)}</strong>
+              <span>Roll: ${this.escapeHtml(student.rollNo || "N/A")}</span>
+              <span>Fee: ${this.escapeHtml(student.feeStatus || "Unpaid")}</span>
+            </div>
           </div>
         `;
       } else {
@@ -1429,7 +1776,22 @@ const App = {
     if (!tbody) return;
 
     if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 32px;">No students match criteria.</td></tr>`;
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="9" style="padding: 40px 20px;">
+            <div class="empty-state-box">
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <line x1="19" x2="19" y1="8" y2="14"/>
+                <line x1="16" x2="22" y1="11" y2="11"/>
+              </svg>
+              <h4>No students found</h4>
+              <p>Enroll a student or adjust your active search &amp; shift filters.</p>
+              <button type="button" class="btn btn-primary btn-sm" onclick="App.openAddStudentModal()">+ Add First Student</button>
+            </div>
+          </td>
+        </tr>`;
       return;
     }
 
@@ -2234,6 +2596,70 @@ const App = {
             <div style="font-size: 12px; color: var(--text-main); margin-top: 3px;">Run <code>python3 server.py</code> (or deploy to Render/Railway) to save sign-ups globally across all devices.</div>
           </div>`;
 
+      const isCloud = typeof CloudService !== "undefined" && CloudService.isConfigured();
+      let cloudAdminHtml = "";
+      if (isCloud && isAdmin) {
+        const activeInvites = (CloudService.invites || []).filter(i => !i.revoked_at && new Date(i.expires_at) > new Date());
+        const staffRows = (CloudService.staffProfiles || []).filter(p => p.id !== freshSession.id);
+        const histRows = (CloudService.loginHistory || []).slice(0, 10);
+
+        cloudAdminHtml = `
+          <div style="grid-column: 1 / -1; margin-top: 8px; padding: 14px 16px; background: var(--bg-main); border: 1px solid var(--border-light); border-radius: 8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <div>
+                <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">8-Character Staff Invite Codes (48h Expiry, Revocable)</div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="App.generateCloudInvite()">+ Generate Invite Code</button>
+            </div>
+            ${activeInvites.length === 0
+              ? `<p style="font-size:12px;color:var(--text-muted);">No active invite codes. Click "+ Generate Invite Code" to invite Shift Incharges or Hall Staff.</p>`
+              : activeInvites.map(inv => `
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:8px 0; border-top:1px solid var(--border-light);">
+                  <div>
+                    <code style="font-family:var(--font-mono); font-size:15px; font-weight:700; letter-spacing:0.12em;">${this.escapeHtml(inv.code)}</code>
+                    <span style="font-size:11.5px; color:var(--text-muted); margin-left:8px;">Expires: ${new Date(inv.expires_at).toLocaleString()}</span>
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="App.copyLibraryCode('${this.escapeHtml(inv.code)}')">Copy</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="App.revokeCloudInvite('${inv.id}')">Revoke</button>
+                  </div>
+                </div>
+              `).join("")}
+          </div>
+
+          <div style="grid-column: 1 / -1; padding: 14px 16px; background: var(--bg-main); border: 1px solid var(--border-light); border-radius: 8px;">
+            <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase; margin-bottom:8px;">Staff Approvals (${staffRows.length})</div>
+            ${staffRows.length === 0
+              ? `<p style="font-size:12px;color:var(--text-muted);">No staff members have signed up yet.</p>`
+              : staffRows.map(st => `
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:8px 0; border-top:1px solid var(--border-light);">
+                  <div>
+                    <strong>${this.escapeHtml(st.full_name)}</strong>
+                    <span style="font-size:12px; color:var(--text-muted);"> • ${this.escapeHtml(st.role)} • ${this.escapeHtml(st.email)}</span>
+                    <span class="badge ${st.status === 'approved' ? 'badge-success' : (st.status === 'rejected' ? 'badge-danger' : 'badge-warning')}" style="margin-left:6px;">${this.escapeHtml(st.status)}</span>
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    ${st.status !== 'approved' ? `<button type="button" class="btn btn-primary btn-sm" onclick="App.approveCloudStaff('${st.id}', 'approved')">Approve</button>` : ''}
+                    ${st.status !== 'rejected' ? `<button type="button" class="btn btn-outline-danger btn-sm" onclick="App.approveCloudStaff('${st.id}', 'rejected')">Reject</button>` : ''}
+                  </div>
+                </div>
+              `).join("")}
+          </div>
+
+          <div style="grid-column: 1 / -1; padding: 14px 16px; background: var(--bg-main); border: 1px solid var(--border-light); border-radius: 8px;">
+            <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase; margin-bottom:8px;">Recent Login History</div>
+            ${histRows.length === 0
+              ? `<p style="font-size:12px;color:var(--text-muted);">No login events recorded yet.</p>`
+              : histRows.map(h => `
+                <div style="font-size:12px; padding:5px 0; border-top:1px solid var(--border-light); display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                  <span><code>${this.escapeHtml(h.event_type)}</code> • ${this.escapeHtml(h.identifier)}</span>
+                  <span style="color:var(--text-muted);">${new Date(h.created_at).toLocaleString()}</span>
+                </div>
+              `).join("")}
+          </div>
+        `;
+      }
+
       summaryEl.innerHTML = `
         <div style="min-width:0;overflow-wrap:anywhere;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Full Name</div><div style="font-weight:700;margin-top:2px;">${this.escapeHtml(freshSession.name || "-")}</div></div>
         <div style="min-width:0;overflow-wrap:anywhere;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Username</div><div style="font-weight:700;margin-top:2px;">@${this.escapeHtml(freshSession.username || "-")}</div></div>
@@ -2242,7 +2668,7 @@ const App = {
         <div style="min-width:0;overflow-wrap:anywhere;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Phone</div><div style="font-weight:700;margin-top:2px;">${this.escapeHtml(freshSession.phone || "Not provided")}</div></div>
         <div style="min-width:0;overflow-wrap:anywhere;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Library / Branch</div><div style="font-weight:700;margin-top:2px;">${this.escapeHtml(freshSession.libraryName || settings.libraryName || "-")}</div></div>
         <div style="min-width:0;overflow-wrap:anywhere;"><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;">Account Created</div><div style="font-weight:700;margin-top:2px;">${this.escapeHtml(createdDate)}</div></div>
-        ${codeHtml}
+        ${isCloud ? cloudAdminHtml : codeHtml}
         ${lanBoxHtml}
       `;
     }
