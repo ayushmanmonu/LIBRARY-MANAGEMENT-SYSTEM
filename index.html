@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="css/styles.css?v=18">
-  <link rel="stylesheet" href="css/saas-theme.css?v=18">
+  <link rel="stylesheet" href="css/styles.css?v=19">
+  <link rel="stylesheet" href="css/saas-theme.css?v=19">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js" defer></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪑</text></svg>">
 </head>
@@ -22,7 +22,7 @@
       <span class="theme-toggle-label">Light</span>
     </button>
 
-    <div class="auth-split-shell">
+    <div class="auth-split-shell" id="auth-split-shell">
       <!-- Left 50%: Digital Reading Room Brand Panel -->
       <aside class="auth-brand-panel" aria-label="Library brand overview">
         <div class="brand-panel-top">
@@ -77,10 +77,20 @@
           “A library is not a luxury but one of the necessities of life.”
           <span>— Henry Ward Beecher</span>
         </blockquote>
+
+        <div class="mobile-brand-cta">
+          <button type="button" class="btn btn-primary btn-block" id="btn-mobile-go-login" onclick="App.setMobileAuthStep('form')">
+            <span>Go to Sign In / Register</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
       </aside>
 
       <!-- Right 50%: Form Card -->
       <div class="auth-form-panel">
+        <button type="button" class="btn btn-secondary btn-sm mobile-back-brand-btn" id="btn-mobile-back-brand" onclick="App.setMobileAuthStep('brand')">
+          ← Back to Welcome
+        </button>
         <div class="login-card">
           <div class="login-header">
             <div class="login-brand-logo">
@@ -2280,6 +2290,6 @@
   <script src="js/qrcode.js?v=12"></script>
   <script src="js/supabase-service.js?v=12"></script>
   <script src="js/storage.js?v=12"></script>
-  <script src="js/app.js?v=12"></script>
+  <script src="js/app.js?v=19"></script>
 </body>
 </html>

@@ -100,7 +100,16 @@ const App = {
 
     const usernameInput = document.getElementById("login-username");
     if (usernameInput) usernameInput.focus();
+    this.setMobileAuthStep("brand");
     this.initAuthQuotes();
+  },
+
+  setMobileAuthStep(step) {
+    const shell = document.getElementById("auth-split-shell");
+    const screen = document.getElementById("login-screen");
+    if (!shell) return;
+    shell.classList.toggle("mobile-show-form", step === "form");
+    if (screen) screen.scrollTop = 0;
   },
 
   initAuthQuotes() {
