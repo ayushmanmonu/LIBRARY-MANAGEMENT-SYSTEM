@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generates js/env.js during Vercel build from environment variables (SUPABASE_URL, SUPABASE_ANON_KEY).
-const fs = require("fs");
+import fs from "fs";
 const path = require("path");
 
 const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
