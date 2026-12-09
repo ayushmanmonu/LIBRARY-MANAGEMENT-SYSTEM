@@ -15,6 +15,7 @@ const App = {
   initialized: false,
 
   async init() {
+    this.applyBrandConfig();
     this.initTheme();
 
     if (typeof CloudService !== "undefined" && CloudService.isConfigured()) {
@@ -50,13 +51,25 @@ const App = {
     this.showAppScreen(session);
   },
 
+  applyBrandConfig() {
+    const cfg = (typeof window !== "undefined" && window.LMS_CONFIG) || {
+      LIBRARY_NAME: "[LIBRARY NAME]",
+      TAGLINE: "[TAGLINE]",
+      LOGO: "[LOGO]"
+    };
+    document.title = `${cfg.LIBRARY_NAME} — Seat & Student Management System`;
+    document.querySelectorAll(".js-library-name").forEach(el => { el.textContent = cfg.LIBRARY_NAME; });
+    document.querySelectorAll(".js-library-name-upper").forEach(el => { el.textContent = String(cfg.LIBRARY_NAME).toUpperCase(); });
+    document.querySelectorAll(".js-tagline").forEach(el => { el.textContent = cfg.TAGLINE; });
+    document.querySelectorAll(".js-logo").forEach(el => { el.textContent = cfg.LOGO; });
+  },
+
   initTheme() {
     let saved = null;
     try {
       saved = localStorage.getItem("rtl_theme_preference");
     } catch {}
-    const prefersDark = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const theme = saved === "light" || saved === "dark" ? saved : (prefersDark ? "dark" : "light");
+    const theme = saved === "light" || saved === "dark" ? saved : "dark";
     this.applyTheme(theme);
   },
 
@@ -113,19 +126,22 @@ const App = {
   },
 
   initAuthQuotes() {
-    if (this._quoteInterval) return;
     const quotes = [
       { text: "“A library is not a luxury but one of the necessities of life.”", author: "— Henry Ward Beecher" },
       { text: "“The only thing that you absolutely have to know, is the location of the library.”", author: "— Albert Einstein" },
       { text: "“I have always imagined that Paradise will be a kind of library.”", author: "— Jorge Luis Borges" },
       { text: "“Libraries store the energy that fuels the imagination.”", author: "— Sidney Sheldon" }
     ];
-    let idx = 0;
-    this._quoteInterval = setInterval(() => {
+    let idx = Math.floor(Math.random() * quotes.length);
+    const renderQuote = () => {
       const box = document.getElementById("auth-rotating-quote");
-      if (!box) return;
+      if (box) box.innerHTML = `${quotes[idx].text}<span>${quotes[idx].author}</span>`;
+    };
+    renderQuote();
+    if (this._quoteInterval) return;
+    this._quoteInterval = setInterval(() => {
       idx = (idx + 1) % quotes.length;
-      box.innerHTML = `${quotes[idx].text}<span>${quotes[idx].author}</span>`;
+      renderQuote();
     }, 6500);
   },
 
@@ -134,6 +150,7 @@ const App = {
     btn.closest(".role-cards-grid")?.querySelectorAll(".role-card-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
     const role = btn.getAttribute("data-role") || "Library Administrator";
+    this.selectedLoginRole = role;
     const userInput = document.getElementById("login-username");
     if (userInput) {
       if (role === "Library Administrator") userInput.placeholder = "Admin email or phone";
@@ -191,6 +208,8 @@ const App = {
       const s = Number(item.getAttribute("data-step-indicator"));
       item.classList.toggle("active", s === stepNum);
       item.classList.toggle("done", s < stepNum);
+      const dot = item.querySelector(".step-dot");
+      if (dot) dot.textContent = s < stepNum ? "✓" : String(s);
     });
   },
 
@@ -424,6 +443,20 @@ const App = {
 
       if (!res.success) {
         this.showAuthAlert(res.message, false);
+        return;
+      }
+
+      const selectedRole = this.selectedLoginRole || "Library Administrator";
+      const actualRole = res.session?.role || "";
+      const norm = r => r.toLowerCase().includes("admin") ? "admin" : (r.toLowerCase().includes("shift") ? "shift_incharge" : "hall_staff");
+      if (norm(actualRole) !== norm(selectedRole)) {
+        if (typeof CloudService !== "undefined" && CloudService.isConfigured()) {
+          await CloudService.logout(false);
+        } else if (typeof StorageService !== "undefined" && StorageService.logout) {
+          StorageService.logout();
+        }
+        const label = selectedRole === "Library Administrator" ? "Administrator" : selectedRole;
+        this.showAuthAlert(`This account is not registered as ${label}.`, false);
         return;
       }
 

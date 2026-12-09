@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RABINDRANATH TAGORE LIBRARY — Seat & Student Management System</title>
+  <title>[LIBRARY NAME] — Seat &amp; Student Management System</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="css/styles.css?v=19">
-  <link rel="stylesheet" href="css/saas-theme.css?v=19">
+  <link rel="stylesheet" href="css/styles.css?v=22">
+  <link rel="stylesheet" href="css/saas-theme.css?v=22">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js" defer></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪑</text></svg>">
 </head>
@@ -17,7 +17,7 @@
   <!-- 0. AUTHENTICATION / LOGIN SCREEN -->
   <!-- ========================================================= -->
   <div id="login-screen" class="login-screen-wrapper" style="display: none;">
-    <button type="button" class="btn btn-secondary btn-sm" id="login-theme-toggle" onclick="App.toggleTheme()" title="Switch Light / Dark theme" style="position: fixed; top: 18px; right: 18px; z-index: 1005;">
+    <button type="button" class="btn btn-secondary btn-sm" id="login-theme-toggle" data-testid="theme-toggle" onclick="App.toggleTheme()" title="Switch Light / Dark theme" style="position: fixed; top: 18px; right: 18px; z-index: 1005;">
       <svg class="theme-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
       <span class="theme-toggle-label">Light</span>
     </button>
@@ -36,13 +36,13 @@
           </div>
           <div>
             <div class="brand-panel-eyebrow">Digital Reading Room</div>
-            <h1 class="brand-panel-title">RABINDRANATH TAGORE LIBRARY</h1>
+            <h1 class="brand-panel-title js-library-name-upper">[LIBRARY NAME]</h1>
           </div>
         </div>
 
         <div class="brand-panel-center">
-          <p class="brand-panel-tagline">Every seat, every shift, every book in one place.</p>
-          <p class="brand-panel-desc">Cloud-synced seat allocation, shift attendance, fee ledgers, and QR book shelves — accessible from any branch, on any device.</p>
+          <p class="brand-panel-tagline js-tagline">[TAGLINE]</p>
+          <p class="brand-panel-desc">Every seat, every shift, every book in one place. Cloud-synced seat allocation, shift attendance, fee ledgers, and QR book shelves — accessible from any branch, on any device.</p>
 
           <!-- Warm Reading Lamp & Bookshelves SVG Illustration -->
           <div class="brand-illustration" aria-hidden="true">
@@ -93,23 +93,18 @@
         </button>
         <div class="login-card">
           <div class="login-header">
-            <div class="login-brand-logo">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2 6s4-2 10 0c6-2 10 0 10 0v13s-4-2-10 0c-6-2-10 0-10 0V6Z"/>
-                <path d="M12 6v13"/>
-              </svg>
-            </div>
-            <h2>RABINDRANATH TAGORE LIBRARY</h2>
+            <div class="login-brand-logo js-logo">[LOGO]</div>
+            <h2 class="js-library-name">[LIBRARY NAME]</h2>
             <p class="login-subtext">Seat Allocation &amp; Reading Hall Portal</p>
           </div>
 
       <!-- Auth Switcher Tabs (Sign In / Sign Up) -->
       <div class="auth-tabs-nav">
-        <button type="button" class="auth-tab-btn active" id="tab-auth-login" onclick="App.setAuthMode('login')">
+        <button type="button" class="auth-tab-btn active" id="tab-auth-login" data-testid="tab-signin" onclick="App.setAuthMode('login')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
           <span>Sign In</span>
         </button>
-        <button type="button" class="auth-tab-btn" id="tab-auth-signup" onclick="App.setAuthMode('signup')">
+        <button type="button" class="auth-tab-btn" id="tab-auth-signup" data-testid="tab-signup" onclick="App.setAuthMode('signup')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="16" x2="22" y1="11" y2="11"/></svg>
           <span>Sign Up / Register</span>
         </button>
@@ -126,15 +121,15 @@
         <div class="form-group">
           <label>Select Your Role</label>
           <div class="role-cards-grid" role="radiogroup" aria-label="Sign in role">
-            <button type="button" class="role-card-btn active" data-role="Library Administrator" onclick="App.selectLoginRoleCard(this)">
+            <button type="button" class="role-card-btn active" data-role="Library Administrator" data-testid="login-role-admin" onclick="App.selectLoginRoleCard(this)">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
               <span>Administrator</span>
             </button>
-            <button type="button" class="role-card-btn" data-role="Shift Incharge" onclick="App.selectLoginRoleCard(this)">
+            <button type="button" class="role-card-btn" data-role="Shift Incharge" data-testid="login-role-shift_incharge" onclick="App.selectLoginRoleCard(this)">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
               <span>Shift Incharge</span>
             </button>
-            <button type="button" class="role-card-btn" data-role="Hall Staff / Assistant" onclick="App.selectLoginRoleCard(this)">
+            <button type="button" class="role-card-btn" data-role="Hall Staff / Assistant" data-testid="login-role-hall_staff" onclick="App.selectLoginRoleCard(this)">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
               <span>Hall Staff</span>
             </button>
@@ -145,7 +140,7 @@
           <label for="login-username">Email or Phone</label>
           <div class="input-icon-group">
             <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M6 21v-2a6 6 0 0 1 12 0v2"/></svg>
-            <input type="text" id="login-username" name="username" placeholder="e.g. name@library.com or phone" required autocomplete="username">
+            <input type="text" id="login-username" name="username" data-testid="login-identifier" placeholder="e.g. name@library.com or phone" required autocomplete="username">
           </div>
         </div>
 
@@ -153,8 +148,8 @@
           <label for="login-password">Password</label>
           <div class="input-icon-group">
             <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <input type="password" id="login-password" name="password" placeholder="Enter password" required autocomplete="current-password">
-            <button type="button" class="btn-toggle-pw" id="btn-toggle-login-pw" onclick="App.togglePasswordVisibility('login-password', 'eye-icon-pw')" title="Toggle password visibility">
+            <input type="password" id="login-password" name="password" data-testid="login-password" placeholder="Enter password" required autocomplete="current-password">
+            <button type="button" class="btn-toggle-pw" id="btn-toggle-login-pw" data-testid="login-password-toggle" onclick="App.togglePasswordVisibility('login-password', 'eye-icon-pw')" title="Toggle password visibility">
               <svg id="eye-icon-pw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>
@@ -162,13 +157,13 @@
 
         <div class="login-actions-row">
           <label class="remember-label">
-            <input type="checkbox" id="login-remember" checked>
+            <input type="checkbox" id="login-remember" data-testid="login-stay-signed-in" checked>
             <span>Stay signed in</span>
           </label>
-          <button type="button" class="btn-link-auth" onclick="App.openForgotPasswordPrompt()" style="font-size: 12px;">Forgot password?</button>
+          <button type="button" class="btn-link-auth" data-testid="forgot-password-link" onclick="App.openForgotPasswordPrompt()" style="font-size: 12px;">Forgot password?</button>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block btn-login-submit" id="btn-login-submit">
+        <button type="submit" class="btn btn-primary btn-block btn-login-submit" id="btn-login-submit" data-testid="login-submit">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
           <span>Sign In to System</span>
         </button>
@@ -276,7 +271,7 @@
             <label for="signup-library-code">8-Character Library Invite Code *</label>
             <div class="input-icon-group">
               <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              <input type="text" id="signup-library-code" name="libraryCode" maxlength="8" pattern="[A-Za-z0-9]{8}" placeholder="Enter 8-char invite code (e.g. K7M9P2Q4)" style="font-family: var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase;">
+              <input type="text" id="signup-library-code" name="libraryCode" data-testid="signup-invite-code" maxlength="8" pattern="[A-Za-z0-9]{8}" oninput="this.value = this.value.toUpperCase()" placeholder="Enter 8-char invite code (e.g. K7M9P2Q4)" style="font-family: var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase;">
             </div>
             <p class="form-hint" style="margin-top: 4px; font-size: 11px;">Ask your Library Administrator for an 8-character invite code (valid 48h). Accounts require admin approval before first login.</p>
           </div>
@@ -2289,7 +2284,8 @@
   <script src="js/data.js?v=12"></script>
   <script src="js/qrcode.js?v=12"></script>
   <script src="js/supabase-service.js?v=12"></script>
+  <script src="js/config.js?v=22"></script>
   <script src="js/storage.js?v=12"></script>
-  <script src="js/app.js?v=19"></script>
+  <script src="js/app.js?v=22"></script>
 </body>
 </html>
