@@ -236,17 +236,25 @@ h1, h2, h3,
   flex-shrink: 0;
 }
 
-.auth-brand-title {
-  font-size: 20px;
+.auth-brand-title,
+.brand-panel-title,
+.auth-brand-panel h1 {
+  font-size: 24px;
   font-weight: 700;
   color: #faf6ef !important;
   margin: 0;
 }
 
-.auth-brand-tagline {
-  font-size: 13px;
-  color: #d4ddd7;
-  margin-top: 2px;
+.auth-brand-tagline,
+.brand-panel-tagline {
+  font-size: 14px;
+  color: #e5be67 !important;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.brand-panel-desc {
+  color: rgba(250, 246, 239, 0.88) !important;
 }
 
 .auth-illustration-wrap {
