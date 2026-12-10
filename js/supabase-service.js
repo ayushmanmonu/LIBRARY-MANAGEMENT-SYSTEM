@@ -144,10 +144,31 @@ const CloudService = {
       };
     }
 
-    const loaded = await this._loadProfileAndLibrary(authData.user.id);
+    let loaded = await this._loadProfileAndLibrary(authData.user.id);
+    if (!loaded) {
+      const meta = authData.user.user_metadata || {};
+      if (meta.lms_role === "admin") {
+        await sb.rpc("signup_create_library_and_profile", {
+          p_library_name: meta.lms_library_name || `${meta.lms_full_name || "My"}'s Library`,
+          p_full_name: meta.lms_full_name || authData.user.email,
+          p_phone: meta.lms_phone || "",
+          p_email: authData.user.email
+        });
+        loaded = await this._loadProfileAndLibrary(authData.user.id);
+      } else if (meta.lms_role && meta.lms_invite_code) {
+        await sb.rpc("signup_join_with_invite", {
+          p_invite_code: String(meta.lms_invite_code).trim().toUpperCase(),
+          p_full_name: meta.lms_full_name || authData.user.email,
+          p_role: meta.lms_role,
+          p_phone: meta.lms_phone || "",
+          p_email: authData.user.email
+        });
+        loaded = await this._loadProfileAndLibrary(authData.user.id);
+      }
+    }
     if (!loaded) {
       await sb.auth.signOut();
-      return { success: false, message: "Profile not found. Please contact your administrator." };
+      return { success: false, message: "Profile not found. Please sign up first or contact your administrator." };
     }
 
     if (loaded.profile.status === "pending") {
@@ -196,7 +217,16 @@ const CloudService = {
 
     const { data: authData, error: signErr } = await sb.auth.signUp({
       email: String(email).trim().toLowerCase(),
-      password
+      password,
+      options: {
+        data: {
+          lms_role: dbRole,
+          lms_full_name: fullName,
+          lms_phone: phone || "",
+          lms_library_name: libraryName || "",
+          lms_invite_code: dbRole === "admin" ? "" : String(inviteCode || "").trim().toUpperCase()
+        }
+      }
     });
 
     if (signErr || !authData?.user) {
