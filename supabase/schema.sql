@@ -529,3 +529,8 @@ BEGIN
   RETURN v_email;
 END;
 $$;
+
+-- Ensure Data API roles can access tables & RPCs (RLS policies still enforce tenant isolation)
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO anon, authenticated;

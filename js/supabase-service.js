@@ -50,8 +50,10 @@ const CloudService = {
 
   async _ensureProfileFromMetadata(user) {
     const sb = this.initClient();
+    this._lastProfileError = null;
     let loaded = await this._loadProfileAndLibrary(user.id);
     if (loaded) return { loaded, error: null };
+    if (this._lastProfileError) return { loaded: null, error: this._lastProfileError };
 
     const meta = user.user_metadata || {};
     if (meta.lms_role === "admin") {
@@ -102,7 +104,13 @@ const CloudService = {
       .select("*")
       .eq("id", userId)
       .single();
-    if (pErr || !profile) return null;
+    if (pErr || !profile) {
+      if (pErr && pErr.code !== "PGRST116") {
+        this._lastProfileError = pErr.message;
+      }
+      return null;
+    }
+    this._lastProfileError = null;
 
     const { data: library } = await sb
       .from("libraries")
