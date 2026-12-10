@@ -549,7 +549,13 @@ const App = {
       if (res.pendingApproval || res.pendingEmailConfirmation) {
         if (form) form.style.display = "none";
         const approvalScreen = document.getElementById("signup-approval-screen");
+        const approvalTitle = approvalScreen?.querySelector("h3");
         const approvalDesc = document.getElementById("signup-approval-desc");
+        if (approvalTitle) {
+          approvalTitle.textContent = res.pendingEmailConfirmation && !res.pendingApproval
+            ? "Confirm Your Email"
+            : "Waiting for Admin Approval";
+        }
         if (approvalDesc) approvalDesc.textContent = res.message;
         if (approvalScreen) {
           approvalScreen.style.display = "block";

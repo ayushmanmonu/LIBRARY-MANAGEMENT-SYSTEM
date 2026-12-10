@@ -48,13 +48,40 @@ const CloudService = {
     return "Hall Staff / Assistant";
   },
 
+  async _ensureProfileFromMetadata(user) {
+    const sb = this.initClient();
+    let loaded = await this._loadProfileAndLibrary(user.id);
+    if (!loaded) {
+      const meta = user.user_metadata || {};
+      if (meta.lms_role === "admin") {
+        await sb.rpc("signup_create_library_and_profile", {
+          p_library_name: meta.lms_library_name || `${meta.lms_full_name || "My"}'s Library`,
+          p_full_name: meta.lms_full_name || user.email,
+          p_phone: meta.lms_phone || "",
+          p_email: user.email
+        });
+        loaded = await this._loadProfileAndLibrary(user.id);
+      } else if (meta.lms_role && meta.lms_invite_code) {
+        await sb.rpc("signup_join_with_invite", {
+          p_invite_code: String(meta.lms_invite_code).trim().toUpperCase(),
+          p_full_name: meta.lms_full_name || user.email,
+          p_role: meta.lms_role,
+          p_phone: meta.lms_phone || "",
+          p_email: user.email
+        });
+        loaded = await this._loadProfileAndLibrary(user.id);
+      }
+    }
+    return loaded;
+  },
+
   async restoreSession() {
     const sb = this.initClient();
     if (!sb) return null;
     const { data: { session } } = await sb.auth.getSession();
     if (!session || !session.user) return null;
 
-    const loaded = await this._loadProfileAndLibrary(session.user.id);
+    const loaded = await this._ensureProfileFromMetadata(session.user);
     if (!loaded || loaded.profile.status !== "approved") {
       await sb.auth.signOut();
       return null;
@@ -144,28 +171,7 @@ const CloudService = {
       };
     }
 
-    let loaded = await this._loadProfileAndLibrary(authData.user.id);
-    if (!loaded) {
-      const meta = authData.user.user_metadata || {};
-      if (meta.lms_role === "admin") {
-        await sb.rpc("signup_create_library_and_profile", {
-          p_library_name: meta.lms_library_name || `${meta.lms_full_name || "My"}'s Library`,
-          p_full_name: meta.lms_full_name || authData.user.email,
-          p_phone: meta.lms_phone || "",
-          p_email: authData.user.email
-        });
-        loaded = await this._loadProfileAndLibrary(authData.user.id);
-      } else if (meta.lms_role && meta.lms_invite_code) {
-        await sb.rpc("signup_join_with_invite", {
-          p_invite_code: String(meta.lms_invite_code).trim().toUpperCase(),
-          p_full_name: meta.lms_full_name || authData.user.email,
-          p_role: meta.lms_role,
-          p_phone: meta.lms_phone || "",
-          p_email: authData.user.email
-        });
-        loaded = await this._loadProfileAndLibrary(authData.user.id);
-      }
-    }
+    const loaded = await this._ensureProfileFromMetadata(authData.user);
     if (!loaded) {
       await sb.auth.signOut();
       return { success: false, message: "Profile not found. Please sign up first or contact your administrator." };
