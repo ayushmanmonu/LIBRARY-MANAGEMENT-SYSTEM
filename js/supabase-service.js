@@ -51,28 +51,33 @@ const CloudService = {
   async _ensureProfileFromMetadata(user) {
     const sb = this.initClient();
     let loaded = await this._loadProfileAndLibrary(user.id);
-    if (!loaded) {
-      const meta = user.user_metadata || {};
-      if (meta.lms_role === "admin") {
-        await sb.rpc("signup_create_library_and_profile", {
-          p_library_name: meta.lms_library_name || `${meta.lms_full_name || "My"}'s Library`,
-          p_full_name: meta.lms_full_name || user.email,
-          p_phone: meta.lms_phone || "",
-          p_email: user.email
-        });
-        loaded = await this._loadProfileAndLibrary(user.id);
-      } else if (meta.lms_role && meta.lms_invite_code) {
-        await sb.rpc("signup_join_with_invite", {
-          p_invite_code: String(meta.lms_invite_code).trim().toUpperCase(),
-          p_full_name: meta.lms_full_name || user.email,
-          p_role: meta.lms_role,
-          p_phone: meta.lms_phone || "",
-          p_email: user.email
-        });
-        loaded = await this._loadProfileAndLibrary(user.id);
-      }
+    if (loaded) return { loaded, error: null };
+
+    const meta = user.user_metadata || {};
+    if (meta.lms_role === "admin") {
+      const { error: rpcErr } = await sb.rpc("signup_create_library_and_profile", {
+        p_library_name: meta.lms_library_name || `${meta.lms_full_name || "My"}'s Library`,
+        p_full_name: meta.lms_full_name || user.email,
+        p_phone: meta.lms_phone || "",
+        p_email: user.email
+      });
+      if (rpcErr) return { loaded: null, error: rpcErr.message };
+      loaded = await this._loadProfileAndLibrary(user.id);
+      return { loaded, error: null };
     }
-    return loaded;
+    if (meta.lms_role && meta.lms_invite_code) {
+      const { error: rpcErr } = await sb.rpc("signup_join_with_invite", {
+        p_invite_code: String(meta.lms_invite_code).trim().toUpperCase(),
+        p_full_name: meta.lms_full_name || user.email,
+        p_role: meta.lms_role,
+        p_phone: meta.lms_phone || "",
+        p_email: user.email
+      });
+      if (rpcErr) return { loaded: null, error: rpcErr.message };
+      loaded = await this._loadProfileAndLibrary(user.id);
+      return { loaded, error: null };
+    }
+    return { loaded: null, error: "Profile not found. Please delete this old user in Supabase Users and Sign Up fresh." };
   },
 
   async restoreSession() {
@@ -81,7 +86,7 @@ const CloudService = {
     const { data: { session } } = await sb.auth.getSession();
     if (!session || !session.user) return null;
 
-    const loaded = await this._ensureProfileFromMetadata(session.user);
+    const { loaded } = await this._ensureProfileFromMetadata(session.user);
     if (!loaded || loaded.profile.status !== "approved") {
       await sb.auth.signOut();
       return null;
@@ -171,10 +176,10 @@ const CloudService = {
       };
     }
 
-    const loaded = await this._ensureProfileFromMetadata(authData.user);
+    const { loaded, error: metaErr } = await this._ensureProfileFromMetadata(authData.user);
     if (!loaded) {
       await sb.auth.signOut();
-      return { success: false, message: "Profile not found. Please sign up first or contact your administrator." };
+      return { success: false, message: metaErr || "Profile not found. Please sign up first or contact your administrator." };
     }
 
     if (loaded.profile.status === "pending") {
