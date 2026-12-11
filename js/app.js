@@ -201,10 +201,6 @@ const App = {
           this.showAuthAlert("Please verify your Email Address with OTP before continuing.");
           return;
         }
-        if (!this.signupPhoneVerified) {
-          this.showAuthAlert("Please verify your Phone Number with OTP before continuing.");
-          return;
-        }
       }
       if (role !== "Library Administrator" && (!codeVal || codeVal.length < 8)) {
         this.showAuthAlert("Please enter the 8-character Library Invite Code from your Administrator.");

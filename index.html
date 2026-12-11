@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="css/styles.css?v=29">
-  <link rel="stylesheet" href="css/saas-theme.css?v=29">
+  <link rel="stylesheet" href="css/styles.css?v=30">
+  <link rel="stylesheet" href="css/saas-theme.css?v=30">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js" defer></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪑</text></svg>">
 </head>
@@ -169,7 +169,7 @@
             <input type="text" id="login-otp-code" data-testid="login-otp-code" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP" class="otp-code-input">
             <button type="button" class="btn btn-secondary btn-sm" id="btn-send-login-otp" data-testid="send-login-otp" onclick="App.sendLoginOtp()">Send OTP</button>
           </div>
-          <p class="form-hint" id="login-otp-hint" style="margin-top: 4px; font-size: 11px;">Enter your registered email or phone (+91...), then click Send OTP.</p>
+          <p class="form-hint" id="login-otp-hint" style="margin-top: 4px; font-size: 11px;">Enter your registered email or phone, then click Send OTP (sent to your email).</p>
         </div>
 
         <div class="login-actions-row" id="login-actions-row">
@@ -267,7 +267,7 @@
             </div>
           </div>
 
-          <!-- Mandatory Email & Phone OTP Verification -->
+          <!-- Mandatory Email OTP Verification -->
           <div class="otp-verify-panel" id="signup-otp-verify-box">
             <div class="otp-verify-row">
               <div class="otp-verify-head">
@@ -278,18 +278,6 @@
                 <input type="text" id="signup-email-otp" data-testid="signup-email-otp" maxlength="6" inputmode="numeric" placeholder="Email OTP" class="otp-code-input">
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-send-signup-email-otp" data-testid="send-signup-email-otp" onclick="App.sendSignupEmailOtp()">Send OTP</button>
                 <button type="button" class="btn btn-primary btn-sm" id="btn-verify-signup-email-otp" data-testid="verify-signup-email-otp" onclick="App.verifySignupEmailOtp()">Verify</button>
-              </div>
-            </div>
-
-            <div class="otp-verify-row">
-              <div class="otp-verify-head">
-                <span>Phone OTP Verification *</span>
-                <span class="otp-status-pill" id="signup-phone-verified-badge">Pending</span>
-              </div>
-              <div class="otp-inline-row">
-                <input type="text" id="signup-phone-otp" data-testid="signup-phone-otp" maxlength="6" inputmode="numeric" placeholder="Phone OTP" class="otp-code-input">
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-send-signup-phone-otp" data-testid="send-signup-phone-otp" onclick="App.sendSignupPhoneOtp()">Send OTP</button>
-                <button type="button" class="btn btn-primary btn-sm" id="btn-verify-signup-phone-otp" data-testid="verify-signup-phone-otp" onclick="App.verifySignupPhoneOtp()">Verify</button>
               </div>
             </div>
           </div>
@@ -2316,12 +2304,12 @@
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/env.js?v=29" onerror="window.__ENV__ = window.__ENV__ || {}"></script>
+  <script src="js/env.js?v=30" onerror="window.__ENV__ = window.__ENV__ || {}"></script>
   <script src="js/data.js?v=12"></script>
   <script src="js/qrcode.js?v=12"></script>
-  <script src="js/supabase-service.js?v=29"></script>
-  <script src="js/config.js?v=29"></script>
+  <script src="js/supabase-service.js?v=30"></script>
+  <script src="js/config.js?v=30"></script>
   <script src="js/storage.js?v=12"></script>
-  <script src="js/app.js?v=29"></script>
+  <script src="js/app.js?v=30"></script>
 </body>
 </html>
