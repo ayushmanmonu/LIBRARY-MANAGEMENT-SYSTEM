@@ -390,6 +390,15 @@ const CloudService = {
     }
 
     try {
+      const alreadyExists = await this._loadProfileAndLibrary(authData.user.id);
+      if (alreadyExists) {
+        await sb.auth.signOut();
+        return {
+          success: false,
+          message: "An account with this email already exists. Please use Sign In (or Login with OTP)."
+        };
+      }
+
       if (dbRole === "admin") {
         const { error: rpcErr } = await sb.rpc("signup_create_library_and_profile", {
           p_library_name: libraryName || `${fullName}'s Library`,
