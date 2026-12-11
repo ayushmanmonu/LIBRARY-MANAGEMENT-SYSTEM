@@ -215,12 +215,121 @@ const CloudService = {
     return { success: true, session: this.toAppSession() };
   },
 
+  async sendEmailOtp(email) {
+    const sb = this.initClient();
+    if (!sb) return { success: false, message: "Supabase Cloud is not configured." };
+    const clean = String(email || "").trim().toLowerCase();
+    if (!clean || !clean.includes("@")) return { success: false, message: "Enter a valid email address." };
+    const { error } = await sb.auth.signInWithOtp({ email: clean, options: { shouldCreateUser: true } });
+    if (error) return { success: false, message: error.message };
+    return { success: true, message: `OTP sent to ${clean}.` };
+  },
+
+  async verifyEmailOtp(email, token) {
+    const sb = this.initClient();
+    if (!sb) return { success: false, message: "Supabase Cloud is not configured." };
+    const clean = String(email || "").trim().toLowerCase();
+    const code = String(token || "").trim();
+    if (!code) return { success: false, message: "Enter the email OTP code." };
+    const { data, error } = await sb.auth.verifyOtp({ email: clean, token: code, type: "email" });
+    if (error || !data?.user) return { success: false, message: error?.message || "Invalid email OTP." };
+    return { success: true, message: "Email verified!" };
+  },
+
+  async sendPhoneOtp(phone) {
+    const sb = this.initClient();
+    if (!sb) return { success: false, message: "Supabase Cloud is not configured." };
+    const clean = String(phone || "").replace(/[\s()-]/g, "").trim();
+    if (!clean || clean.length < 8) return { success: false, message: "Enter a valid phone number with country code (e.g. +919876543210)." };
+    const { error } = await sb.auth.signInWithOtp({ phone: clean, options: { shouldCreateUser: true } });
+    if (error) return { success: false, message: error.message };
+    return { success: true, message: `OTP sent to ${clean}.` };
+  },
+
+  async verifyPhoneOtp(phone, token) {
+    const sb = this.initClient();
+    if (!sb) return { success: false, message: "Supabase Cloud is not configured." };
+    const clean = String(phone || "").replace(/[\s()-]/g, "").trim();
+    const code = String(token || "").trim();
+    if (!code) return { success: false, message: "Enter the phone OTP code." };
+    const { data, error } = await sb.auth.verifyOtp({ phone: clean, token: code, type: "sms" });
+    if (error || !data?.user) return { success: false, message: error?.message || "Invalid phone OTP." };
+    return { success: true, message: "Phone verified!" };
+  },
+
+  async sendLoginOtp(identifier) {
+    const sb = this.initClient();
+    if (!sb) return { success: false, message: "Supabase Cloud is not configured." };
+    const clean = String(identifier || "").trim();
+    if (!clean) return { success: false, message: "Enter your email or phone number." };
+
+    if (clean.includes("@")) {
+      const { error } = await sb.auth.signInWithOtp({ email: clean.toLowerCase(), options: { shouldCreateUser: false } });
+      if (error) return { success: false, message: error.message };
+      return { success: true, channel: "email", target: clean.toLowerCase(), message: `Login OTP sent to ${clean.toLowerCase()}.` };
+    }
+
+    const { data: resolvedEmail } = await sb.rpc("resolve_login_email", { p_identifier: clean });
+    if (resolvedEmail) {
+      const { error } = await sb.auth.signInWithOtp({ email: resolvedEmail, options: { shouldCreateUser: false } });
+      if (error) return { success: false, message: error.message };
+      return { success: true, channel: "email", target: resolvedEmail, message: `Login OTP sent to your registered email.` };
+    }
+
+    const cleanPhone = clean.replace(/[\s()-]/g, "");
+    const { error } = await sb.auth.signInWithOtp({ phone: cleanPhone, options: { shouldCreateUser: false } });
+    if (error) return { success: false, message: error.message };
+    return { success: true, channel: "sms", target: cleanPhone, message: `Login OTP sent to ${cleanPhone}.` };
+  },
+
+  async verifyLoginOtp(identifier, token) {
+    const sb = this.initClient();
+    if (!sb) return { success: false, message: "Supabase Cloud is not configured." };
+    const clean = String(identifier || "").trim();
+    const code = String(token || "").trim();
+    if (!clean || !code) return { success: false, message: "Enter your email/phone and the 6-digit OTP." };
+
+    let verifyRes;
+    if (clean.includes("@")) {
+      verifyRes = await sb.auth.verifyOtp({ email: clean.toLowerCase(), token: code, type: "email" });
+    } else {
+      const { data: resolvedEmail } = await sb.rpc("resolve_login_email", { p_identifier: clean });
+      if (resolvedEmail) {
+        verifyRes = await sb.auth.verifyOtp({ email: resolvedEmail, token: code, type: "email" });
+      } else {
+        verifyRes = await sb.auth.verifyOtp({ phone: clean.replace(/[\s()-]/g, ""), token: code, type: "sms" });
+      }
+    }
+
+    const { data: authData, error: authErr } = verifyRes;
+    if (authErr || !authData?.user) {
+      return { success: false, message: authErr?.message || "Invalid or expired OTP code." };
+    }
+
+    const { loaded, error: metaErr } = await this._ensureProfileFromMetadata(authData.user);
+    if (!loaded) {
+      await sb.auth.signOut();
+      return { success: false, message: metaErr || "Profile not found. Please sign up first." };
+    }
+    if (loaded.profile.status === "pending") {
+      await sb.auth.signOut();
+      return { success: false, message: "Your account is pending approval by your Library Administrator." };
+    }
+    if (loaded.profile.status === "rejected") {
+      await sb.auth.signOut();
+      return { success: false, message: "Your staff access request was declined by the Library Administrator." };
+    }
+
+    await this.hydrateAllTables();
+    return { success: true, session: this.toAppSession() };
+  },
+
   async register({ fullName, email, phone, role, password, confirmPassword, libraryName, inviteCode }) {
     const sb = this.initClient();
     if (!sb) return null;
 
-    if (!fullName || !email || !password) {
-      return { success: false, message: "Full name, email, and password are required." };
+    if (!fullName || !email || !phone || !password) {
+      return { success: false, message: "Full name, email, phone number, and password are required." };
     }
     if (password.length < 8) {
       return { success: false, message: "Password must be at least 8 characters long." };
@@ -234,10 +343,13 @@ const CloudService = {
       return { success: false, message: "Please enter a valid 8-character library invite code." };
     }
 
-    const { data: authData, error: signErr } = await sb.auth.signUp({
-      email: String(email).trim().toLowerCase(),
-      password,
-      options: {
+    // If user already authenticated via OTP verification during sign-up, update password & metadata instead of re-signing up
+    const { data: existingSessData } = await sb.auth.getSession();
+    let authData = existingSessData?.session ? { user: existingSessData.session.user, session: existingSessData.session } : null;
+
+    if (authData?.session) {
+      const { data: updData, error: updErr } = await sb.auth.updateUser({
+        password,
         data: {
           lms_role: dbRole,
           lms_full_name: fullName,
@@ -245,11 +357,27 @@ const CloudService = {
           lms_library_name: libraryName || "",
           lms_invite_code: dbRole === "admin" ? "" : String(inviteCode || "").trim().toUpperCase()
         }
+      });
+      if (updErr) return { success: false, message: updErr.message };
+      if (updData?.user) authData.user = updData.user;
+    } else {
+      const { data: signData, error: signErr } = await sb.auth.signUp({
+        email: String(email).trim().toLowerCase(),
+        password,
+        options: {
+          data: {
+            lms_role: dbRole,
+            lms_full_name: fullName,
+            lms_phone: phone || "",
+            lms_library_name: libraryName || "",
+            lms_invite_code: dbRole === "admin" ? "" : String(inviteCode || "").trim().toUpperCase()
+          }
+        }
+      });
+      if (signErr || !signData?.user) {
+        return { success: false, message: signErr?.message || "Unable to register account." };
       }
-    });
-
-    if (signErr || !authData?.user) {
-      return { success: false, message: signErr?.message || "Unable to register account." };
+      authData = signData;
     }
 
     // If Supabase email confirmation is enabled and no session yet

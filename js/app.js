@@ -178,19 +178,33 @@ const App = {
 
     if (stepNum === 2) {
       const nameVal = document.getElementById("signup-name")?.value.trim();
-      const userVal = document.getElementById("signup-username")?.value.trim();
-      if (!nameVal || !userVal) {
-        this.showAuthAlert("Please enter your Full Name and Employee ID / Username first.");
+      if (!nameVal) {
+        this.showAuthAlert("Please enter your Full Name first.");
         return;
       }
     }
     if (stepNum === 3) {
       const role = document.getElementById("signup-role")?.value;
       const emailVal = document.getElementById("signup-email")?.value.trim();
+      const phoneVal = document.getElementById("signup-phone")?.value.trim();
       const codeVal = document.getElementById("signup-library-code")?.value.trim();
-      if (!emailVal) {
-        this.showAuthAlert("Please enter your Email Address.");
+      if (!emailVal || !emailVal.includes("@")) {
+        this.showAuthAlert("Please enter a valid Email Address.");
         return;
+      }
+      if (!phoneVal || phoneVal.replace(/\D/g, "").length < 8) {
+        this.showAuthAlert("Please enter a valid Phone Number (with country code, e.g. +91...).");
+        return;
+      }
+      if (typeof CloudService !== "undefined" && CloudService.isConfigured()) {
+        if (!this.signupEmailVerified) {
+          this.showAuthAlert("Please verify your Email Address with OTP before continuing.");
+          return;
+        }
+        if (!this.signupPhoneVerified) {
+          this.showAuthAlert("Please verify your Phone Number with OTP before continuing.");
+          return;
+        }
       }
       if (role !== "Library Administrator" && (!codeVal || codeVal.length < 8)) {
         this.showAuthAlert("Please enter the 8-character Library Invite Code from your Administrator.");
@@ -426,20 +440,141 @@ const App = {
     this.togglePasswordVisibility("login-password", "eye-icon-pw");
   },
 
+  setLoginMode(mode) {
+    this.loginMode = mode === "otp" ? "otp" : "password";
+    const isOtp = this.loginMode === "otp";
+    document.getElementById("btn-login-mode-pw")?.classList.toggle("active", !isOtp);
+    document.getElementById("btn-login-mode-otp")?.classList.toggle("active", isOtp);
+    const pwGroup = document.getElementById("login-password-group");
+    const otpGroup = document.getElementById("login-otp-group");
+    const pwInput = document.getElementById("login-password");
+    const otpInput = document.getElementById("login-otp-code");
+    const submitLabel = document.querySelector("#btn-login-submit span");
+    if (pwGroup) pwGroup.style.display = isOtp ? "none" : "block";
+    if (otpGroup) otpGroup.style.display = isOtp ? "block" : "none";
+    if (pwInput) pwInput.required = !isOtp;
+    if (otpInput) otpInput.required = isOtp;
+    if (submitLabel) submitLabel.textContent = isOtp ? "Verify OTP & Sign In" : "Sign In to System";
+  },
+
+  async sendLoginOtp() {
+    const identifier = document.getElementById("login-username")?.value.trim();
+    const btn = document.getElementById("btn-send-login-otp");
+    if (!identifier) {
+      this.showAuthAlert("Enter your registered Email or Phone number first.", false);
+      return;
+    }
+    if (typeof CloudService === "undefined" || !CloudService.isConfigured()) {
+      this.showAuthAlert("OTP login requires Supabase Cloud configuration.", false);
+      return;
+    }
+    if (btn) btn.disabled = true;
+    try {
+      const res = await CloudService.sendLoginOtp(identifier);
+      if (!res.success) {
+        this.showAuthAlert(res.message, false);
+        return;
+      }
+      this.showAuthAlert(res.message, true);
+      this.showToast(res.message, "success");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  },
+
+  resetSignupEmailVerification() {
+    this.signupEmailVerified = false;
+    const badge = document.getElementById("signup-email-verified-badge");
+    if (badge) { badge.textContent = "Pending"; badge.classList.remove("verified"); }
+  },
+
+  resetSignupPhoneVerification() {
+    this.signupPhoneVerified = false;
+    const badge = document.getElementById("signup-phone-verified-badge");
+    if (badge) { badge.textContent = "Pending"; badge.classList.remove("verified"); }
+  },
+
+  async sendSignupEmailOtp() {
+    const email = document.getElementById("signup-email")?.value.trim();
+    if (!email || !email.includes("@")) {
+      this.showAuthAlert("Enter a valid Email Address first.", false);
+      return;
+    }
+    if (typeof CloudService === "undefined" || !CloudService.isConfigured()) {
+      this.showAuthAlert("Email OTP requires Supabase Cloud configuration.", false);
+      return;
+    }
+    const res = await CloudService.sendEmailOtp(email);
+    if (!res.success) { this.showAuthAlert(res.message, false); return; }
+    this.showAuthAlert(res.message, true);
+    this.showToast(res.message, "success");
+  },
+
+  async verifySignupEmailOtp() {
+    const email = document.getElementById("signup-email")?.value.trim();
+    const code = document.getElementById("signup-email-otp")?.value.trim();
+    if (typeof CloudService === "undefined" || !CloudService.isConfigured()) return;
+    const res = await CloudService.verifyEmailOtp(email, code);
+    if (!res.success) { this.showAuthAlert(res.message, false); return; }
+    this.signupEmailVerified = true;
+    const badge = document.getElementById("signup-email-verified-badge");
+    if (badge) { badge.textContent = "✓ Verified"; badge.classList.add("verified"); }
+    this.showAuthAlert("Email verified with OTP!", true);
+  },
+
+  async sendSignupPhoneOtp() {
+    const phone = document.getElementById("signup-phone")?.value.trim();
+    if (!phone || phone.replace(/\D/g, "").length < 8) {
+      this.showAuthAlert("Enter a valid Phone Number with country code (e.g. +919876543210).", false);
+      return;
+    }
+    if (typeof CloudService === "undefined" || !CloudService.isConfigured()) {
+      this.showAuthAlert("Phone OTP requires Supabase Cloud configuration.", false);
+      return;
+    }
+    const res = await CloudService.sendPhoneOtp(phone);
+    if (!res.success) { this.showAuthAlert(res.message, false); return; }
+    this.showAuthAlert(res.message, true);
+    this.showToast(res.message, "success");
+  },
+
+  async verifySignupPhoneOtp() {
+    const phone = document.getElementById("signup-phone")?.value.trim();
+    const code = document.getElementById("signup-phone-otp")?.value.trim();
+    if (typeof CloudService === "undefined" || !CloudService.isConfigured()) return;
+    const res = await CloudService.verifyPhoneOtp(phone, code);
+    if (!res.success) { this.showAuthAlert(res.message, false); return; }
+    this.signupPhoneVerified = true;
+    const badge = document.getElementById("signup-phone-verified-badge");
+    if (badge) { badge.textContent = "✓ Verified"; badge.classList.add("verified"); }
+    this.showAuthAlert("Phone number verified with OTP!", true);
+  },
+
   async handleLogin(e) {
     if (e) e.preventDefault();
     const userInput = document.getElementById("login-username");
     const passInput = document.getElementById("login-password");
+    const otpInput = document.getElementById("login-otp-code");
     const errAlert = document.getElementById("login-alert-error");
 
     const username = userInput ? userInput.value : "";
     const password = passInput ? passInput.value : "";
+    const otpCode = otpInput ? otpInput.value : "";
 
     this.setAuthButtonLoading("btn-login-submit", true);
     try {
-      const res = (typeof CloudService !== "undefined" && CloudService.isConfigured())
-        ? await CloudService.login(username, password)
-        : StorageService.login(username, password);
+      let res;
+      if (this.loginMode === "otp") {
+        if (typeof CloudService === "undefined" || !CloudService.isConfigured()) {
+          this.showAuthAlert("OTP login requires Supabase Cloud configuration.", false);
+          return;
+        }
+        res = await CloudService.verifyLoginOtp(username, otpCode);
+      } else {
+        res = (typeof CloudService !== "undefined" && CloudService.isConfigured())
+          ? await CloudService.login(username, password)
+          : StorageService.login(username, password);
+      }
 
       if (!res.success) {
         this.showAuthAlert(res.message, false);
@@ -499,10 +634,10 @@ const App = {
   async handleSignup(e) {
     if (e) e.preventDefault();
     const name = document.getElementById("signup-name")?.value;
-    const username = document.getElementById("signup-username")?.value;
     const role = document.getElementById("signup-role")?.value;
     const email = document.getElementById("signup-email")?.value;
     const phone = document.getElementById("signup-phone")?.value;
+    const username = (email || "").trim().split("@")[0] || (phone || "").replace(/\D/g, "");
     const libraryName = document.getElementById("signup-library-name")?.value;
     const libraryCode = document.getElementById("signup-library-code")?.value;
     const password = document.getElementById("signup-password")?.value;

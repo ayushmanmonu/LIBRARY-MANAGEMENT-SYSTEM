@@ -216,6 +216,65 @@ h1, h2, h3,
   accent-color: #D4B15F;
 }
 
+/* OTP Verification & Login Controls */
+.otp-verify-panel {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.otp-verify-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.otp-verify-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.otp-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.otp-code-input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  letter-spacing: 0.16em;
+}
+
+.otp-status-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.otp-status-pill.verified {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+
 .auth-brand-top {
   display: flex;
   align-items: center;
