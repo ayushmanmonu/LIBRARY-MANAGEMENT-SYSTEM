@@ -678,10 +678,13 @@ const App = {
       if (form) form.reset();
 
       if (res.pendingApproval || res.pendingEmailConfirmation) {
+        this.pendingApprovalCreds = { email, password, role };
         if (form) form.style.display = "none";
         const approvalScreen = document.getElementById("signup-approval-screen");
         const approvalTitle = approvalScreen?.querySelector("h3");
         const approvalDesc = document.getElementById("signup-approval-desc");
+        const liveStatus = document.getElementById("signup-approval-live-status");
+        if (liveStatus) liveStatus.textContent = "";
         if (approvalTitle) {
           approvalTitle.textContent = res.pendingEmailConfirmation && !res.pendingApproval
             ? "Confirm Your Email"
@@ -703,6 +706,43 @@ const App = {
       this.showToast(`Account created! Welcome to Rabindranath Tagore Library, ${res.session.name}!`, "success");
     } finally {
       this.setAuthButtonLoading("btn-signup-submit", false);
+    }
+  },
+
+  async checkPendingApprovalStatus() {
+    const liveStatus = document.getElementById("signup-approval-live-status");
+    const creds = this.pendingApprovalCreds;
+    if (!creds || !creds.email || !creds.password) {
+      if (liveStatus) liveStatus.textContent = "Please use Back to Sign In to check your account status.";
+      return;
+    }
+
+    this.setAuthButtonLoading("btn-refresh-approval", true);
+    try {
+      const res = (typeof CloudService !== "undefined" && CloudService.isConfigured())
+        ? await CloudService.login(creds.email, creds.password)
+        : StorageService.login(creds.email, creds.password);
+
+      if (res.success && res.session) {
+        if (liveStatus) {
+          liveStatus.style.color = "var(--success)";
+          liveStatus.textContent = "Approved! Opening your dashboard...";
+        }
+        this.pendingApprovalCreds = null;
+        this.showAppScreen(res.session);
+        this.showToast(`Approved! Welcome, ${res.session.name}!`, "success");
+        return;
+      }
+
+      const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const msg = res.message || "Still pending administrator approval.";
+      if (liveStatus) {
+        liveStatus.style.color = msg.toLowerCase().includes("declined") || msg.toLowerCase().includes("rejected") ? "var(--danger)" : "var(--gold)";
+        liveStatus.textContent = `${msg} (Checked at ${timeStr})`;
+      }
+      this.showToast(msg, "info");
+    } finally {
+      this.setAuthButtonLoading("btn-refresh-approval", false);
     }
   },
 
