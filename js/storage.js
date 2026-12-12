@@ -27,8 +27,63 @@ const DEFAULT_ACCOUNTS = [
 
 const StorageService = {
   _suppressDbWrite: false,
+  _demoMem: {},
+
+  _isDemo() {
+    return typeof window !== "undefined" && Boolean(window.__LMS_DEMO_MODE__);
+  },
+
+  _storeGet(key) {
+    if (this._isDemo()) {
+      return Object.prototype.hasOwnProperty.call(this._demoMem, key) ? this._demoMem[key] : null;
+    }
+    return localStorage.getItem(key);
+  },
+
+  _storeSet(key, val) {
+    if (this._isDemo()) {
+      this._demoMem[key] = String(val);
+      return;
+    }
+    localStorage.setItem(key, val);
+  },
+
+  _storeRemove(key) {
+    if (this._isDemo()) {
+      delete this._demoMem[key];
+      return;
+    }
+    localStorage.removeItem(key);
+  },
+
+  enterDemoMode(role = "Library Administrator") {
+    if (typeof window !== "undefined") window.__LMS_DEMO_MODE__ = true;
+    this._demoMem = {};
+    const shifts = typeof INITIAL_SHIFTS !== "undefined" ? INITIAL_SHIFTS : [];
+    const firstShift = shifts[0] || null;
+    const isAdmin = this.isAdminRole(role);
+    const isShift = role === "Shift Incharge";
+    const demoSession = {
+      id: `demo_${role.toLowerCase().replace(/[^a-z]/g, "_")}`,
+      username: isAdmin ? "demo_admin" : (isShift ? "demo_incharge" : "demo_staff"),
+      name: isAdmin ? "Demo Administrator" : (isShift ? "Demo Shift Incharge" : "Demo Hall Staff"),
+      role,
+      email: isAdmin ? "admin@demo.library" : (isShift ? "shift@demo.library" : "staff@demo.library"),
+      phone: "+91 98765 00000",
+      libraryCode: "DEMO",
+      workspaceOwner: "demo",
+      assignedShiftIds: isShift && firstShift ? [firstShift.id] : [],
+      assignedShiftId: isShift && firstShift ? firstShift.id : null,
+      assignedShiftName: isShift && firstShift ? firstShift.name : "",
+      isDemo: true
+    };
+    this._storeSet(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(demoSession));
+    this.initUserWorkspace(demoSession);
+    return demoSession;
+  },
 
   _hasServerApi() {
+    if (this._isDemo()) return false;
     return (
       typeof window !== "undefined" &&
       typeof XMLHttpRequest !== "undefined" &&
@@ -75,7 +130,7 @@ const StorageService = {
   _syncAccountsFromServer() {
     const res = this._apiSync("GET", "/api/accounts");
     if (res && res.ok && res.data && Array.isArray(res.data.accounts)) {
-      localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(res.data.accounts));
+      StorageService._storeSet(STORAGE_KEYS.ACCOUNTS, JSON.stringify(res.data.accounts));
       return true;
     }
     return false;
@@ -97,7 +152,7 @@ const StorageService = {
       this._suppressDbWrite = true;
       try {
         Object.keys(entries).forEach(baseKey => {
-          localStorage.setItem(this._keyForUser(cleanUser, baseKey), entries[baseKey]);
+          StorageService._storeSet(this._keyForUser(cleanUser, baseKey), entries[baseKey]);
         });
       } finally {
         this._suppressDbWrite = false;
@@ -122,8 +177,8 @@ const StorageService = {
 
   init() {
     this._syncAccountsFromServer();
-    if (!localStorage.getItem(STORAGE_KEYS.ACCOUNTS)) {
-      localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(DEFAULT_ACCOUNTS));
+    if (!StorageService._storeGet(STORAGE_KEYS.ACCOUNTS)) {
+      StorageService._storeSet(STORAGE_KEYS.ACCOUNTS, JSON.stringify(DEFAULT_ACCOUNTS));
     }
     this._ensureAdminCodesInAccounts();
     this._refreshActiveSessionFromAccounts();
@@ -145,7 +200,7 @@ const StorageService = {
       }
     });
     if (changed) {
-      localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
+      StorageService._storeSet(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
     }
   },
 
@@ -176,7 +231,7 @@ const StorageService = {
         updated = true;
       }
       if (updated) {
-        localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(session));
+        StorageService._storeSet(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(session));
       }
     }
   },
@@ -249,13 +304,13 @@ const StorageService = {
           acc.assignedShiftName = names;
         }
       });
-      localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
+      StorageService._storeSet(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
     }
 
     session.assignedShiftIds = cleanIds;
     session.assignedShiftId = cleanIds[0] || "";
     session.assignedShiftName = names;
-    localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(session));
+    StorageService._storeSet(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(session));
     return { success: true, assignedShiftIds: cleanIds, assignedShiftName: names };
   },
 
@@ -283,7 +338,7 @@ const StorageService = {
     let shifts = DEFAULT_SHIFTS;
     try {
       const owner = adminMatch.username.toLowerCase();
-      const raw = localStorage.getItem(this._keyForUser(owner, STORAGE_KEYS.SHIFTS));
+      const raw = StorageService._storeGet(this._keyForUser(owner, STORAGE_KEYS.SHIFTS));
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) shifts = parsed;
@@ -503,7 +558,7 @@ const StorageService = {
     if (this._isCloudMode()) {
       return this._cloudCache[baseKey] !== undefined ? this._cloudCache[baseKey] : null;
     }
-    return localStorage.getItem(this._key(baseKey));
+    return StorageService._storeGet(this._key(baseKey));
   },
 
   _setItem(baseKey, value) {
@@ -514,7 +569,7 @@ const StorageService = {
       }
       return;
     }
-    localStorage.setItem(this._key(baseKey), value);
+    StorageService._storeSet(this._key(baseKey), value);
     if (!this._suppressDbWrite) {
       this._apiAsync("POST", "/api/workspace/set", {
         username: this.getCurrentUsername(),
@@ -529,7 +584,7 @@ const StorageService = {
       delete this._cloudCache[baseKey];
       return;
     }
-    localStorage.removeItem(this._key(baseKey));
+    StorageService._storeRemove(this._key(baseKey));
     if (!this._suppressDbWrite) {
       const user = this.getCurrentUsername();
       this._apiAsync(
@@ -633,7 +688,7 @@ const StorageService = {
   // Authentication & Session Management
   getAccounts() {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEYS.ACCOUNTS)) || DEFAULT_ACCOUNTS;
+      return JSON.parse(StorageService._storeGet(STORAGE_KEYS.ACCOUNTS)) || DEFAULT_ACCOUNTS;
     } catch {
       return DEFAULT_ACCOUNTS;
     }
@@ -653,7 +708,7 @@ const StorageService = {
       return CloudService.toAppSession();
     }
     try {
-      const session = localStorage.getItem(STORAGE_KEYS.AUTH_SESSION);
+      const session = StorageService._storeGet(STORAGE_KEYS.AUTH_SESSION);
       if (!session) return null;
       return JSON.parse(session);
     } catch {
@@ -717,7 +772,7 @@ const StorageService = {
         createdAt: matchedAccount.createdAt || "",
         loginAt: new Date().toISOString()
       };
-      localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(session));
+      StorageService._storeSet(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(session));
       this._hydrateWorkspaceFromServer(session.workspaceOwner);
       this.initUserWorkspace(matchedAccount);
       return { success: true, session };
@@ -832,7 +887,7 @@ const StorageService = {
       };
 
       accounts.push(newAccount);
-      localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
+      StorageService._storeSet(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
     }
 
     // Automatically create authenticated session and connect to workspace
@@ -851,7 +906,7 @@ const StorageService = {
       createdAt: newAccount.createdAt,
       loginAt: new Date().toISOString()
     };
-    localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(session));
+    StorageService._storeSet(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(session));
     this._hydrateWorkspaceFromServer(session.workspaceOwner);
     this.initUserWorkspace(newAccount);
 
@@ -886,11 +941,11 @@ const StorageService = {
           acc.libraryCode = newCode;
         }
       });
-      localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
+      StorageService._storeSet(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
     }
 
     session.libraryCode = newCode;
-    localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(session));
+    StorageService._storeSet(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(session));
     return { success: true, libraryCode: newCode };
   },
 
@@ -904,7 +959,7 @@ const StorageService = {
   },
 
   logout() {
-    localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
+    StorageService._storeRemove(STORAGE_KEYS.AUTH_SESSION);
     return true;
   },
 

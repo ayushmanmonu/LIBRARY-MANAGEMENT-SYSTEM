@@ -275,6 +275,43 @@ h1, h2, h3,
   color: #34d399;
 }
 
+/* Interactive Multi-Role Demo Box */
+.demo-access-box {
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px dashed rgba(212, 177, 95, 0.45);
+  background: var(--gold-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.demo-access-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  text-align: center;
+}
+
+.demo-access-title span {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.demo-role-btns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.demo-role-btns .btn-sm {
+  font-size: 11.5px;
+  padding: 6px 6px;
+  min-height: 36px;
+  white-space: nowrap;
+}
+
 .auth-brand-top {
   display: flex;
   align-items: center;

@@ -10,6 +10,7 @@ const CloudService = {
   loginHistory: [],
 
   isConfigured() {
+    if (typeof window !== "undefined" && window.__LMS_DEMO_MODE__) return false;
     const env = typeof window !== "undefined" ? window.__ENV__ : null;
     return Boolean(
       typeof window !== "undefined" &&

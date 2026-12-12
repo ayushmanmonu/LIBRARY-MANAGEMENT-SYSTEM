@@ -746,12 +746,24 @@ const App = {
     }
   },
 
+  enterDemoMode(role = "Library Administrator") {
+    const demoSession = StorageService.enterDemoMode(role);
+    const badge = document.getElementById("header-demo-badge");
+    if (badge) badge.style.display = "inline-flex";
+    this.showAppScreen(demoSession);
+    this.showToast(`Entered ${role} Demo Mode (changes reset on refresh).`, "info");
+  },
+
   async handleLogout() {
     if (confirm("Are you sure you want to sign out of the Library System?")) {
       if (typeof this.stopQrScanner === "function") {
         this.stopQrScanner();
       }
       document.querySelectorAll(".modal-overlay.open").forEach(m => m.classList.remove("open"));
+      if (typeof window !== "undefined") window.__LMS_DEMO_MODE__ = false;
+      StorageService._demoMem = {};
+      const badge = document.getElementById("header-demo-badge");
+      if (badge) badge.style.display = "none";
       if (typeof CloudService !== "undefined" && CloudService.isConfigured()) {
         await CloudService.logout(false);
       }
