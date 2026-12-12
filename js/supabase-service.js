@@ -448,6 +448,17 @@ const CloudService = {
     };
   },
 
+  async changePassword(newPassword) {
+    const sb = this.initClient();
+    if (!sb) return { success: false, message: "Cloud authentication not configured." };
+    if (!newPassword || newPassword.length < 8) {
+      return { success: false, message: "Password must be at least 8 characters long." };
+    }
+    const { error } = await sb.auth.updateUser({ password: newPassword });
+    if (error) return { success: false, message: error.message || "Unable to update password." };
+    return { success: true, message: "Password updated! Use your new password on all devices." };
+  },
+
   async logout(allDevices = false) {
     const sb = this.initClient();
     if (sb) {

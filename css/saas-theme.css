@@ -971,7 +971,10 @@ h1, h2, h3,
     max-width: 100% !important;
   }
   .dashboard-charts-grid,
-  .dashboard-split {
+  .dashboard-split,
+  .settings-two-col-grid,
+  .form-row,
+  .form-row-2col {
     grid-template-columns: 1fr !important;
   }
   .btn-collapse-sidebar {

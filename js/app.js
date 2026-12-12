@@ -761,6 +761,37 @@ const App = {
     }
   },
 
+  async handleChangePassword(e) {
+    if (e) e.preventDefault();
+    const newPw = document.getElementById("setting-new-password")?.value || "";
+    const confirmPw = document.getElementById("setting-confirm-password")?.value || "";
+    if (newPw.length < 8) {
+      this.showToast("New password must be at least 8 characters.", "error");
+      return;
+    }
+    if (newPw !== confirmPw) {
+      this.showToast("Passwords do not match.", "error");
+      return;
+    }
+    const btn = document.getElementById("btn-change-password");
+    if (btn) btn.disabled = true;
+    try {
+      if (typeof CloudService !== "undefined" && CloudService.isConfigured()) {
+        const res = await CloudService.changePassword(newPw);
+        if (!res.success) {
+          this.showToast(res.message, "error");
+          return;
+        }
+        document.getElementById("settings-change-pw-form")?.reset();
+        this.showToast(res.message || "Password updated successfully!", "success");
+      } else {
+        this.showToast("Password change requires Supabase Cloud mode.", "info");
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  },
+
   async logoutAllDevices() {
     if (!confirm("Sign out from all active phones, tablets, and computers?")) return;
     if (typeof CloudService !== "undefined" && CloudService.isConfigured()) {
