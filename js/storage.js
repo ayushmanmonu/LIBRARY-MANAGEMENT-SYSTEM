@@ -59,7 +59,7 @@ const StorageService = {
   enterDemoMode(role = "Library Administrator") {
     if (typeof window !== "undefined") window.__LMS_DEMO_MODE__ = true;
     this._demoMem = {};
-    const shifts = typeof INITIAL_SHIFTS !== "undefined" ? INITIAL_SHIFTS : [];
+    const shifts = typeof DEFAULT_SHIFTS !== "undefined" ? DEFAULT_SHIFTS : [];
     const firstShift = shifts[0] || null;
     const isAdmin = this.isAdminRole(role);
     const isShift = role === "Shift Incharge";
@@ -596,7 +596,7 @@ const StorageService = {
 
   initUserWorkspace(accountInfo = null) {
     const user = this.getCurrentUsername();
-    const isAdmin = user === "admin";
+    const isAdmin = user === "admin" || this._isDemo();
 
     if (isAdmin) {
       if (!this._getItem(STORAGE_KEYS.STUDENTS)) {
