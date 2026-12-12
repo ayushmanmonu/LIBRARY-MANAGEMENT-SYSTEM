@@ -1245,16 +1245,24 @@ h1, h2, h3,
 
 /* Single-line top header bar on desktop/tablet */
 @media (min-width: 769px) {
+  .main-wrapper {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
   .app-header {
-    gap: 12px;
-    padding: 0 20px;
+    gap: 10px;
+    padding: 0 16px;
     flex-wrap: nowrap;
+    max-width: 100%;
+    overflow: hidden;
   }
   .header-search {
     width: auto;
-    flex: 1 1 160px;
-    max-width: 240px;
-    min-width: 140px;
+    flex: 1 1 130px;
+    max-width: 220px;
+    min-width: 110px;
   }
   .header-actions {
     flex-wrap: nowrap;
@@ -1262,12 +1270,12 @@ h1, h2, h3,
     flex-shrink: 0;
   }
   .header-actions .btn-sm {
-    padding: 6px 10px;
+    padding: 6px 9px;
     font-size: 12px;
     white-space: nowrap;
   }
   .header-date {
-    padding: 6px 10px;
+    padding: 6px 9px;
     font-size: 12px;
     white-space: nowrap;
   }
@@ -1278,14 +1286,14 @@ h1, h2, h3,
     flex-shrink: 0;
   }
   .header-user-pill .user-pill-name {
-    max-width: 110px;
+    max-width: 100px;
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: 12px;
   }
 }
 
-@media (max-width: 1240px) and (min-width: 769px) {
+@media (max-width: 1380px) and (min-width: 769px) {
   .header-date {
     display: none;
   }
