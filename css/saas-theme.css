@@ -1328,6 +1328,20 @@ h1, h2, h3,
   transition: transform var(--transition-fast);
 }
 
+.sidebar.collapsed .sidebar-header {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 8px;
+}
+
+.sidebar.collapsed .logo-icon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
 .sidebar.collapsed .btn-collapse-sidebar {
   margin-left: 0;
 }
