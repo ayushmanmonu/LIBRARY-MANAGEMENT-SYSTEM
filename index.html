@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="css/styles.css?v=34">
-  <link rel="stylesheet" href="css/saas-theme.css?v=34">
+  <link rel="stylesheet" href="css/styles.css?v=35">
+  <link rel="stylesheet" href="css/saas-theme.css?v=35">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js" defer></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪑</text></svg>">
 </head>
@@ -1386,9 +1386,12 @@
           </div>
 
           <div class="panel-card" style="margin-bottom: 24px;">
-            <div class="panel-card-header">
+            <div class="panel-card-header" style="flex-wrap: wrap; gap: 10px;">
               <h3>Saved Account Profile &amp; Sign-Up Details</h3>
-              <span class="badge badge-primary" id="settings-account-badge">Personal Dashboard</span>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <span class="badge badge-primary" id="settings-account-badge">Personal Dashboard</span>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-open-change-password" data-testid="btn-open-change-password" onclick="App.openChangePasswordModal()">Change Password</button>
+              </div>
             </div>
             <div class="panel-card-body" id="account-profile-summary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px 24px;"></div>
           </div>
@@ -1482,34 +1485,6 @@
                   <button class="btn btn-secondary" onclick="App.importLegacyDataToCloud()">
                     Import my old local data
                   </button>
-                </div>
-
-                <hr style="border: 0; border-top: 1px solid var(--border-light);">
-
-                <div>
-                  <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">Change Account Password</h4>
-                  <p class="form-hint" style="margin-bottom: 10px;">Update your login password across all devices.</p>
-                  <form id="settings-change-pw-form" onsubmit="App.handleChangePassword(event)" style="display: flex; flex-direction: column; gap: 10px;">
-                    <div class="form-group" style="margin-bottom: 0;">
-                      <label class="form-label" for="setting-new-password">New Password *</label>
-                      <div class="input-icon-group">
-                        <input type="password" class="form-input" id="setting-new-password" data-testid="setting-new-password" minlength="8" placeholder="Min. 8 chars" required autocomplete="new-password" style="padding-left: 12px;">
-                        <button type="button" class="btn-toggle-pw" onclick="App.togglePasswordVisibility('setting-new-password', 'eye-icon-set-pw')" title="Toggle password">
-                          <svg id="eye-icon-set-pw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                        </button>
-                      </div>
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0;">
-                      <label class="form-label" for="setting-confirm-password">Confirm New Password *</label>
-                      <div class="input-icon-group">
-                        <input type="password" class="form-input" id="setting-confirm-password" data-testid="setting-confirm-password" minlength="8" placeholder="Repeat password" required autocomplete="new-password" style="padding-left: 12px;">
-                        <button type="button" class="btn-toggle-pw" onclick="App.togglePasswordVisibility('setting-confirm-password', 'eye-icon-set-cpw')" title="Toggle password">
-                          <svg id="eye-icon-set-cpw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                        </button>
-                      </div>
-                    </div>
-                    <button type="submit" class="btn btn-primary" id="btn-change-password" data-testid="btn-change-password">Update Password</button>
-                  </form>
                 </div>
 
                 <hr style="border: 0; border-top: 1px solid var(--border-light);">
@@ -2334,17 +2309,68 @@
     </div>
   </div>
 
+  <!-- MODAL 14: CHANGE ACCOUNT PASSWORD -->
+  <div class="modal-overlay" id="modal-change-password" role="dialog" aria-modal="true" aria-labelledby="modal-change-pw-title">
+    <div class="modal-dialog" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 id="modal-change-pw-title">Change Account Password</h3>
+        <button class="modal-close-btn" type="button" onclick="App.closeModals()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="form-change-password-modal" onsubmit="App.handleChangePasswordModal(event)">
+        <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px;">
+          <div id="modal-change-pw-error" class="login-alert" style="display: none; margin-bottom: 0;"></div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="modal-old-password">Current / Old Password *</label>
+            <div class="input-icon-group">
+              <input type="password" class="form-input" id="modal-old-password" data-testid="modal-old-password" placeholder="Enter current password" required autocomplete="current-password" style="padding-left: 12px;">
+              <button type="button" class="btn-toggle-pw" onclick="App.togglePasswordVisibility('modal-old-password', 'eye-icon-old-pw')" title="Toggle password">
+                <svg id="eye-icon-old-pw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="modal-new-password">New Password *</label>
+            <div class="input-icon-group">
+              <input type="password" class="form-input" id="modal-new-password" data-testid="modal-new-password" minlength="8" placeholder="Min. 8 chars" required autocomplete="new-password" style="padding-left: 12px;">
+              <button type="button" class="btn-toggle-pw" onclick="App.togglePasswordVisibility('modal-new-password', 'eye-icon-new-pw')" title="Toggle password">
+                <svg id="eye-icon-new-pw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="modal-confirm-password">Confirm New Password *</label>
+            <div class="input-icon-group">
+              <input type="password" class="form-input" id="modal-confirm-password" data-testid="modal-confirm-password" minlength="8" placeholder="Repeat new password" required autocomplete="new-password" style="padding-left: 12px;">
+              <button type="button" class="btn-toggle-pw" onclick="App.togglePasswordVisibility('modal-confirm-password', 'eye-icon-confirm-pw')" title="Toggle password">
+                <svg id="eye-icon-confirm-pw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="App.closeModals()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-change-password" data-testid="btn-submit-change-password">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div class="toast-container" id="toast-container"></div>
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/env.js?v=31" onerror="window.__ENV__ = window.__ENV__ || {}"></script>
+  <script src="js/env.js?v=35" onerror="window.__ENV__ = window.__ENV__ || {}"></script>
   <script src="js/data.js?v=12"></script>
   <script src="js/qrcode.js?v=12"></script>
-  <script src="js/supabase-service.js?v=34"></script>
-  <script src="js/config.js?v=34"></script>
+  <script src="js/supabase-service.js?v=35"></script>
+  <script src="js/config.js?v=35"></script>
   <script src="js/storage.js?v=12"></script>
-  <script src="js/app.js?v=34"></script>
+  <script src="js/app.js?v=35"></script>
 </body>
 </html>

@@ -448,12 +448,21 @@ const CloudService = {
     };
   },
 
-  async changePassword(newPassword) {
+  async changePasswordWithOld(oldPassword, newPassword) {
     const sb = this.initClient();
     if (!sb) return { success: false, message: "Cloud authentication not configured." };
+    if (!oldPassword) return { success: false, message: "Please enter your current / old password." };
     if (!newPassword || newPassword.length < 8) {
-      return { success: false, message: "Password must be at least 8 characters long." };
+      return { success: false, message: "New password must be at least 8 characters long." };
     }
+    const email = this.profile?.email || (await sb.auth.getUser())?.data?.user?.email;
+    if (!email) return { success: false, message: "Active user email not found." };
+
+    const { error: verifyErr } = await sb.auth.signInWithPassword({ email, password: oldPassword });
+    if (verifyErr) {
+      return { success: false, message: "Current / old password is incorrect." };
+    }
+
     const { error } = await sb.auth.updateUser({ password: newPassword });
     if (error) return { success: false, message: error.message || "Unable to update password." };
     return { success: true, message: "Password updated! Use your new password on all devices." };

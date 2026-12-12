@@ -761,31 +761,40 @@ const App = {
     }
   },
 
-  async handleChangePassword(e) {
+  openChangePasswordModal() {
+    this.closeModals();
+    document.getElementById("form-change-password-modal")?.reset();
+    const errBox = document.getElementById("modal-change-pw-error");
+    if (errBox) { errBox.style.display = "none"; errBox.textContent = ""; }
+    document.getElementById("modal-change-password")?.classList.add("open");
+    document.getElementById("modal-old-password")?.focus();
+  },
+
+  async handleChangePasswordModal(e) {
     if (e) e.preventDefault();
-    const newPw = document.getElementById("setting-new-password")?.value || "";
-    const confirmPw = document.getElementById("setting-confirm-password")?.value || "";
-    if (newPw.length < 8) {
-      this.showToast("New password must be at least 8 characters.", "error");
-      return;
-    }
-    if (newPw !== confirmPw) {
-      this.showToast("Passwords do not match.", "error");
-      return;
-    }
-    const btn = document.getElementById("btn-change-password");
+    const oldPw = document.getElementById("modal-old-password")?.value || "";
+    const newPw = document.getElementById("modal-new-password")?.value || "";
+    const confirmPw = document.getElementById("modal-confirm-password")?.value || "";
+    const errBox = document.getElementById("modal-change-pw-error");
+    const showErr = msg => {
+      if (errBox) { errBox.textContent = msg; errBox.style.display = "flex"; }
+      else this.showToast(msg, "error");
+    };
+
+    if (!oldPw) { showErr("Please enter your current / old password."); return; }
+    if (newPw.length < 8) { showErr("New password must be at least 8 characters."); return; }
+    if (newPw !== confirmPw) { showErr("New passwords do not match."); return; }
+
+    const btn = document.getElementById("btn-submit-change-password");
     if (btn) btn.disabled = true;
     try {
       if (typeof CloudService !== "undefined" && CloudService.isConfigured()) {
-        const res = await CloudService.changePassword(newPw);
-        if (!res.success) {
-          this.showToast(res.message, "error");
-          return;
-        }
-        document.getElementById("settings-change-pw-form")?.reset();
+        const res = await CloudService.changePasswordWithOld(oldPw, newPw);
+        if (!res.success) { showErr(res.message); return; }
+        this.closeModals();
         this.showToast(res.message || "Password updated successfully!", "success");
       } else {
-        this.showToast("Password change requires Supabase Cloud mode.", "info");
+        showErr("Password change requires Supabase Cloud mode.");
       }
     } finally {
       if (btn) btn.disabled = false;
