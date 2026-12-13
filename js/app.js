@@ -2862,10 +2862,20 @@ const App = {
             </div>
             <button type="button" class="btn btn-secondary btn-sm" onclick="App.copyLibraryCode('${this.escapeHtml(shareUrl)}')">Copy URL</button>
           </div>`
-        : `<div style="grid-column: 1 / -1; margin-top: 4px; padding: 12px 16px; background: var(--warning-light); border: 1px solid var(--border-light); border-radius: 8px;">
-            <div style="font-size: 11px; color: var(--warning-text); text-transform: uppercase; font-weight: 600;">Local Browser Mode Only</div>
-            <div style="font-size: 12px; color: var(--text-main); margin-top: 3px;">Run <code>python3 server.py</code> (or deploy to Render/Railway) to save sign-ups globally across all devices.</div>
-          </div>`;
+        : (typeof window !== "undefined" && window.__LMS_DEMO_MODE__)
+          ? `<div style="grid-column: 1 / -1; margin-top: 4px; padding: 12px 16px; background: var(--warning-light); border: 1px solid var(--border-light); border-radius: 8px;">
+              <div style="font-size: 11px; color: var(--warning-text); text-transform: uppercase; font-weight: 600;">Demo Mode — Resets on Refresh</div>
+              <div style="font-size: 12px; color: var(--text-main); margin-top: 3px;">You are exploring with sample library data. Any changes made here are not saved and reset when you refresh.</div>
+            </div>`
+          : (typeof CloudService !== "undefined" && CloudService.isConfigured())
+            ? `<div style="grid-column: 1 / -1; margin-top: 4px; padding: 12px 16px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 8px;">
+                <div style="font-size: 11px; color: var(--success); text-transform: uppercase; font-weight: 600;">Cloud Sync Active</div>
+                <div style="font-size: 12px; color: var(--text-main); margin-top: 3px;">Connected to Supabase Cloud — accounts, seats, fees, and books sync globally across all devices.</div>
+              </div>`
+            : `<div style="grid-column: 1 / -1; margin-top: 4px; padding: 12px 16px; background: var(--warning-light); border: 1px solid var(--border-light); border-radius: 8px;">
+                <div style="font-size: 11px; color: var(--warning-text); text-transform: uppercase; font-weight: 600;">Local Browser Mode Only</div>
+                <div style="font-size: 12px; color: var(--text-main); margin-top: 3px;">Connect Supabase environment variables to save sign-ups and library data globally across all devices.</div>
+              </div>`;
 
       const isCloud = typeof CloudService !== "undefined" && CloudService.isConfigured();
       let cloudAdminHtml = "";
