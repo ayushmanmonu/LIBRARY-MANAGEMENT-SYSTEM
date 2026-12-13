@@ -54,7 +54,7 @@ const App = {
   applyBrandConfig() {
     const cfg = (typeof window !== "undefined" && window.LMS_CONFIG) || {
       LIBRARY_NAME: "Svalayaḥ",
-      TAGLINE: "Discover Within, Rise Beyond",
+      TAGLINE: "A Home for Knowledge!",
       LOGO: "[LOGO]"
     };
     document.title = `${cfg.LIBRARY_NAME} — Seat & Student Management System`;
