@@ -53,7 +53,7 @@ const App = {
 
   applyBrandConfig() {
     const cfg = (typeof window !== "undefined" && window.LMS_CONFIG) || {
-      LIBRARY_NAME: "[LIBRARY NAME]",
+      LIBRARY_NAME: "Svalayaḥ",
       TAGLINE: "[TAGLINE]",
       LOGO: "[LOGO]"
     };
