@@ -1575,9 +1575,9 @@ const App = {
         });
         activeWaitlist.forEach(w => {
           html += `
-            <div style="background: ${w.bookNowAvailable ? '#ecfdf5' : '#f0f9ff'}; border: 1px solid ${w.bookNowAvailable ? '#a7f3d0' : '#bae6fd'}; border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+            <div style="background: ${w.bookNowAvailable ? 'rgba(16, 185, 129, 0.14)' : 'rgba(56, 189, 248, 0.12)'}; border: 1px solid ${w.bookNowAvailable ? 'rgba(16, 185, 129, 0.38)' : 'rgba(56, 189, 248, 0.35)'}; border-radius: 10px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
               <div>
-                <div style="font-size: 11px; font-weight: 800; color: ${w.bookNowAvailable ? '#065f46' : '#0369a1'}; text-transform: uppercase;">
+                <div style="font-size: 11px; font-weight: 800; color: ${w.bookNowAvailable ? 'var(--success)' : '#38bdf8'}; text-transform: uppercase;">
                   ${w.bookNowAvailable ? '✅ Book Available for Waiting Student' : `🕒 Waiting List #${w.queuePosition || 1}`}
                 </div>
                 <div style="font-weight: 700; font-size: 13.5px; color: var(--text-main); margin-top: 2px;">${this.escapeHtml(w.bookTitle)}</div>
