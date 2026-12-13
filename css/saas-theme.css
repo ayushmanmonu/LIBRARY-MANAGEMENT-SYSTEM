@@ -1403,5 +1403,14 @@ h1, h2, h3,
   font-size: 13px;
 }
 
+#print-receipt-content,
+#print-receipt-content h1,
+#print-receipt-content h2,
+#print-receipt-content h3,
+#print-receipt-content h4,
+#print-receipt-content strong {
+  color: #0f172a !important;
+}
+
 
 
