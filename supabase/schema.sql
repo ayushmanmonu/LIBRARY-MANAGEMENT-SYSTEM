@@ -276,13 +276,16 @@ CREATE POLICY "profiles_update_own_shifts_or_admin" ON public.profiles
 CREATE POLICY "invites_admin_all" ON public.invite_codes
   FOR ALL USING (library_id = public.current_library_id() AND public.current_user_role() = 'admin');
 
--- SHIFTS (All approved staff read; Admin write)
+-- SHIFTS (Admin & Hall Staff write; all approved staff read)
 CREATE POLICY "shifts_read" ON public.shifts
   FOR SELECT USING (library_id = public.current_library_id());
 CREATE POLICY "shifts_admin_write" ON public.shifts
-  FOR ALL USING (library_id = public.current_library_id() AND public.current_user_role() = 'admin');
+  FOR ALL USING (
+    library_id = public.current_library_id()
+    AND public.current_user_role() IN ('admin', 'hall_staff')
+  );
 
--- STUDENTS (Admin all; Shift Incharge only assigned shifts; Hall Staff read-only)
+-- STUDENTS (Admin & Hall Staff all; Shift Incharge only assigned shifts)
 CREATE POLICY "students_select" ON public.students
   FOR SELECT USING (
     library_id = public.current_library_id()
@@ -295,12 +298,12 @@ CREATE POLICY "students_write" ON public.students
   FOR ALL USING (
     library_id = public.current_library_id()
     AND (
-      public.current_user_role() = 'admin'
+      public.current_user_role() IN ('admin', 'hall_staff')
       OR (public.current_user_role() = 'shift_incharge' AND public.student_in_assigned_shifts(id))
     )
   );
 
--- STUDENT_SHIFTS
+-- STUDENT_SHIFTS (Admin & Hall Staff all; Shift Incharge only assigned shifts)
 CREATE POLICY "student_shifts_select" ON public.student_shifts
   FOR SELECT USING (
     library_id = public.current_library_id()
@@ -313,7 +316,7 @@ CREATE POLICY "student_shifts_write" ON public.student_shifts
   FOR ALL USING (
     library_id = public.current_library_id()
     AND (
-      public.current_user_role() = 'admin'
+      public.current_user_role() IN ('admin', 'hall_staff')
       OR (public.current_user_role() = 'shift_incharge' AND shift_id = ANY(public.current_assigned_shift_ids()))
     )
   );
@@ -328,12 +331,12 @@ CREATE POLICY "attendance_all" ON public.attendance
     )
   );
 
--- FEE RECORDS (Admin all; Shift Incharge assigned shifts; Hall Staff no fee access)
+-- FEE RECORDS (Admin & Hall Staff full library; Shift Incharge assigned shifts)
 CREATE POLICY "fees_all" ON public.fee_records
   FOR ALL USING (
     library_id = public.current_library_id()
     AND (
-      public.current_user_role() = 'admin'
+      public.current_user_role() IN ('admin', 'hall_staff')
       OR (public.current_user_role() = 'shift_incharge' AND public.student_in_assigned_shifts(student_id))
     )
   );
