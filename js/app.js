@@ -55,13 +55,20 @@ const App = {
     const cfg = (typeof window !== "undefined" && window.LMS_CONFIG) || {
       LIBRARY_NAME: "Svalayaḥ",
       TAGLINE: "A Home for Knowledge!",
-      LOGO: "[LOGO]"
+      LOGO: "assets/svalayah-logo.jpg"
     };
     document.title = `${cfg.LIBRARY_NAME} — Seat & Student Management System`;
     document.querySelectorAll(".js-library-name").forEach(el => { el.textContent = cfg.LIBRARY_NAME; });
     document.querySelectorAll(".js-library-name-upper").forEach(el => { el.textContent = String(cfg.LIBRARY_NAME).toUpperCase(); });
     document.querySelectorAll(".js-tagline").forEach(el => { el.textContent = cfg.TAGLINE; });
-    document.querySelectorAll(".js-logo").forEach(el => { el.textContent = cfg.LOGO; });
+    const isImgLogo = /\.(png|jpe?g|webp|svg|gif)(\?.*)?$/i.test(String(cfg.LOGO || "")) || String(cfg.LOGO || "").startsWith("assets/");
+    document.querySelectorAll(".js-logo").forEach(el => {
+      if (isImgLogo) {
+        el.innerHTML = `<img src="${this.escapeHtml(cfg.LOGO)}" alt="${this.escapeHtml(cfg.LIBRARY_NAME)} logo" class="brand-logo-img">`;
+      } else {
+        el.textContent = cfg.LOGO;
+      }
+    });
   },
 
   initTheme() {

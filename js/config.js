@@ -2,5 +2,5 @@
 window.LMS_CONFIG = {
   LIBRARY_NAME: "Svalayaḥ",
   TAGLINE: "A Home for Knowledge!",
-  LOGO: "[LOGO]"
+  LOGO: "assets/svalayah-logo.jpg"
 };
